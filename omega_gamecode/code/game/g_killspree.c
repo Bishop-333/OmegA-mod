@@ -289,13 +289,9 @@ void G_RunStreakLogic( gentity_t *attacker, gentity_t *victim ) {
 
 		if ( g_juggernaut.integer && ( attacker->client->pers.killstreak % g_juggernaut.integer == 0 ) && !( attacker->client->ps.powerups[PW_JUGGERNAUT] ) ) {
 			gitem_t *it = BG_FindItem( "juggernaut" );
-			gentity_t *it_ent = G_Spawn();
+			gentity_t *it_ent = LaunchItem( it, attacker->r.currentOrigin, vec3_origin );
 			trace_t trace;
 
-			VectorCopy( attacker->r.currentOrigin, it_ent->s.origin );
-			it_ent->classname = it->classname;
-			G_SpawnItem( it_ent, it );
-			FinishSpawningItem( it_ent );
 			memset( &trace, 0, sizeof( trace ) );
 			Touch_Item( it_ent, attacker, &trace );
 			if ( it_ent->inuse ) {
