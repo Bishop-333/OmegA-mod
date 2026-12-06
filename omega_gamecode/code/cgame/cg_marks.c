@@ -1215,7 +1215,7 @@ void CG_ParticleSnow( qhandle_t pshader, vec3_t origin, vec3_t origin2, int turb
 	p->org[1] = p->org[1] + ( crandom() * range );
 
 	if ( temporary ) {
-		p->height = p->width = 1.5f + random() * 2.0f;
+		p->height = p->width = 1.0f + random() * 2.0f;
 		p->vel[2] = -40.0f - random() * 45.0f;
 		p->endtime = cg.time + (int)( ( p->start - p->end ) / -p->vel[2] * 1000.0f ) + 1000;
 	} else {
@@ -1933,7 +1933,7 @@ void CG_AddSnow( void ) {
 		vec3_t start, end;
 		trace_t trace;
 
-		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 2048.0f, cg.refdef.vieworg[1] + crandom() * 2048.0f, cg.refdef.vieworg[2] );
+		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 1024.0f, cg.refdef.vieworg[1] + crandom() * 1024.0f, cg.refdef.vieworg[2] );
 		VectorSet( end, start[0], start[1], start[2] + 131072 );
 		trap_CM_BoxTrace( &trace, start, end, NULL, NULL, 0, MASK_SOLID );
 		if ( !( trace.surfaceFlags & SURF_SKY ) ) {
