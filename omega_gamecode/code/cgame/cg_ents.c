@@ -383,6 +383,16 @@ static void CG_Item( centity_t *cent ) {
 			}
 		}
 	}
+
+	if ( item->giType == IT_TEAM ) {
+		if ( item->giTag == PW_REDFLAG ) {
+			trap_R_AddLightToScene( cent->lerpOrigin, 200 + ( rand() & 31 ), 1.0f, 0.2f, 0.2f );
+		} else if ( item->giTag == PW_BLUEFLAG ) {
+			trap_R_AddLightToScene( cent->lerpOrigin, 200 + ( rand() & 31 ), 0.2f, 0.2f, 1.0f );
+		} else if ( item->giTag == PW_NEUTRALFLAG ) {
+			trap_R_AddLightToScene( cent->lerpOrigin, 200 + ( rand() & 31 ), 1.0f, 1.0f, 1.0f );
+		}
+	}
 }
 
 /*
