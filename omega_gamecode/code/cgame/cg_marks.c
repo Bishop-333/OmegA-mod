@@ -1935,7 +1935,7 @@ void CG_AddSnow( void ) {
 
 		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 2048.0f, cg.refdef.vieworg[1] + crandom() * 2048.0f, cg.refdef.vieworg[2] );
 		VectorSet( end, start[0], start[1], start[2] + 131072 );
-		CG_Trace( &trace, start, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
+		trap_CM_BoxTrace( &trace, start, end, NULL, NULL, 0, MASK_SOLID );
 		if ( !( trace.surfaceFlags & SURF_SKY ) ) {
 			continue;
 		}
@@ -1946,7 +1946,7 @@ void CG_AddSnow( void ) {
 		}
 
 		VectorSet( end, start[0], start[1], start[2] - 2048.0f );
-		CG_Trace( &trace, start, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID | MASK_WATER );
+		trap_CM_BoxTrace( &trace, start, end, NULL, NULL, 0, MASK_SOLID | MASK_WATER );
 		if ( start[2] > trace.endpos[2] ) {
 			start[2] = trace.endpos[2] + random() * ( start[2] - trace.endpos[2] );
 			CG_ParticleSnow( cgs.media.snowTrailShader, start, trace.endpos, 1, 0, 0, qtrue );
