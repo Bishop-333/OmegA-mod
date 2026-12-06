@@ -391,7 +391,7 @@ static int numShaderAnims;
 // done.
 
 #define PARTICLE_GRAVITY 40
-#define MAX_PARTICLES 1024
+#define MAX_PARTICLES 8192
 
 cparticle_t *active_particles, *free_particles;
 cparticle_t particles[MAX_PARTICLES];
@@ -542,16 +542,22 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 				}
 			} else {
 				if ( org[2] < p->end ) {
-					p->time = cg.time;
-					VectorCopy( org, p->org ); // Ridah, fixes rare snow flakes that flicker on the ground
+					if ( p->endtime ) {
+						org[2] = p->end + 1.0f;
+						VectorCopy( org, p->org );
+						VectorClear( p->vel );
+					} else {
+						p->time = cg.time;
+						VectorCopy( org, p->org ); // Ridah, fixes rare snow flakes that flicker on the ground
 
-					while ( p->org[2] < p->end ) {
-						p->org[2] += ( p->start - p->end );
-					}
+						while ( p->org[2] < p->end ) {
+							p->org[2] += ( p->start - p->end );
+						}
 
-					if ( p->type == P_WEATHER_TURBULENT ) {
-						p->vel[0] = crandom() * 16;
-						p->vel[1] = crandom() * 16;
+						if ( p->type == P_WEATHER_TURBULENT ) {
+							p->vel[0] = crandom() * 16;
+							p->vel[1] = crandom() * 16;
+						}
 					}
 				}
 			}
@@ -561,15 +567,22 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 				return;
 
 			p->alpha = 1;
+			if ( p->endtime && cg.time - p->time < 1000 ) {
+				alpha = ( cg.time - p->time ) * 0.001f;
+			} else if ( p->endtime && p->endtime - cg.time < 1000 ) {
+				alpha = ( p->endtime - cg.time ) * 0.001f;
+			} else {
+				alpha = 1.0f;
+			}
 		}
 
 		// Ridah, had to do this or MAX_POLYS is being exceeded in village1.bsp
-		if ( DistanceSquared( cg.snap->ps.origin, org ) > Square( 1024 ) ) {
+		if ( DistanceSquared( cg.snap->ps.origin, org ) > Square( 1536 ) ) {
 			return;
 		}
 		// done.
 
-		if ( p->type == P_BUBBLE || p->type == P_BUBBLE_TURBULENT ) {
+		if ( p->type == P_BUBBLE || p->type == P_BUBBLE_TURBULENT || p->type == P_WEATHER || p->type == P_WEATHER_TURBULENT ) {
 			VectorMA( org, -p->height, pvup, point );
 			VectorMA( point, -p->width, pvright, point );
 			VectorCopy( point, verts[0].xyz );
@@ -578,7 +591,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 			verts[0].modulate[0] = 255;
 			verts[0].modulate[1] = 255;
 			verts[0].modulate[2] = 255;
-			verts[0].modulate[3] = 255 * p->alpha;
+			verts[0].modulate[3] = 255 * alpha;
 
 			VectorMA( org, -p->height, pvup, point );
 			VectorMA( point, p->width, pvright, point );
@@ -588,7 +601,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 			verts[1].modulate[0] = 255;
 			verts[1].modulate[1] = 255;
 			verts[1].modulate[2] = 255;
-			verts[1].modulate[3] = 255 * p->alpha;
+			verts[1].modulate[3] = 255 * alpha;
 
 			VectorMA( org, p->height, pvup, point );
 			VectorMA( point, p->width, pvright, point );
@@ -598,7 +611,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 			verts[2].modulate[0] = 255;
 			verts[2].modulate[1] = 255;
 			verts[2].modulate[2] = 255;
-			verts[2].modulate[3] = 255 * p->alpha;
+			verts[2].modulate[3] = 255 * alpha;
 
 			VectorMA( org, p->height, pvup, point );
 			VectorMA( point, -p->width, pvright, point );
@@ -608,7 +621,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 			verts[3].modulate[0] = 255;
 			verts[3].modulate[1] = 255;
 			verts[3].modulate[2] = 255;
-			verts[3].modulate[3] = 255 * p->alpha;
+			verts[3].modulate[3] = 255 * alpha;
 		} else {
 			VectorMA( org, -p->height, pvup, point );
 			VectorMA( point, -p->width, pvright, point );
@@ -971,7 +984,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 		return;
 	}
 
-	if ( p->type == P_WEATHER || p->type == P_WEATHER_TURBULENT || p->type == P_WEATHER_FLURRY )
+	if ( p->type == P_WEATHER_FLURRY )
 		trap_R_AddPolyToScene( p->pshader, 3, TRIverts );
 	else
 		trap_R_AddPolyToScene( p->pshader, 4, verts );
@@ -1038,7 +1051,7 @@ void CG_AddParticles( void ) {
 			}
 		}
 
-		if ( p->type == P_WEATHER_FLURRY ) {
+		if ( p->type == P_WEATHER_FLURRY || ( ( p->type == P_WEATHER || p->type == P_WEATHER_TURBULENT ) && p->endtime ) ) {
 			if ( cg.time > p->endtime ) {
 				p->next = free_particles;
 				free_particles = p;
@@ -1167,7 +1180,7 @@ void CG_ParticleSnowFlurry( qhandle_t pshader, centity_t *cent ) {
 CG_ParticleSnow
 ======================
 */
-void CG_ParticleSnow( qhandle_t pshader, vec3_t origin, vec3_t origin2, int turb, float range, int snum ) {
+void CG_ParticleSnow( qhandle_t pshader, vec3_t origin, vec3_t origin2, int turb, float range, int snum, qboolean temporary ) {
 	cparticle_t *p;
 
 	if ( !pshader )
@@ -1186,8 +1199,6 @@ void CG_ParticleSnow( qhandle_t pshader, vec3_t origin, vec3_t origin2, int turb
 	p->start = origin[2];
 	p->end = origin2[2];
 	p->pshader = pshader;
-	p->height = 1;
-	p->width = 1;
 
 	p->vel[2] = -50;
 
@@ -1202,7 +1213,17 @@ void CG_ParticleSnow( qhandle_t pshader, vec3_t origin, vec3_t origin2, int turb
 
 	p->org[0] = p->org[0] + ( crandom() * range );
 	p->org[1] = p->org[1] + ( crandom() * range );
-	p->org[2] = p->org[2] + ( crandom() * ( p->start - p->end ) );
+
+	if ( temporary ) {
+		p->height = p->width = 1.5f + random() * 2.0f;
+		p->vel[2] = -40.0f - random() * 45.0f;
+		p->endtime = cg.time + (int)( ( p->start - p->end ) / -p->vel[2] * 1000.0f ) + 1000;
+	} else {
+		p->height = 1;
+		p->width = 1;
+		p->endtime = 0;
+		p->org[2] = p->org[2] + ( crandom() * ( p->start - p->end ) );
+	}
 
 	p->vel[0] = p->vel[1] = 0;
 
@@ -1500,7 +1521,7 @@ int CG_NewParticleArea( int num ) {
 		if ( type >= 4 )
 			CG_ParticleBubble( cgs.media.waterBubbleShader, origin, origin2, turb, range, snum );
 		else
-			CG_ParticleSnow( cgs.media.waterBubbleShader, origin, origin2, turb, range, snum );
+			CG_ParticleSnow( cgs.media.waterBubbleShader, origin, origin2, turb, range, snum, qfalse );
 	}
 
 	return ( 1 );
@@ -1869,4 +1890,66 @@ void CG_LeiSparks2( vec3_t org, vec3_t vel, int duration, float x, float y, floa
 	p->vel[0] += ( crandom() * 524 );
 	p->vel[1] += ( crandom() * 524 );
 	p->vel[2] += ( 120 + ( crandom() * 780 ) ) * speed;
+}
+
+/*
+==========================================================================================
+
+OMEGA ENHANCEMENT PARTICLE EFFECTS
+
+==========================================================================================
+*/
+
+/*
+======================
+CG_AddSnow
+======================
+*/
+void CG_AddSnow( void ) {
+	static int isWinter = -1;
+	static int lastTime = 0;
+	int i;
+
+	if ( !cg_snow.integer ) {
+		return;
+	}
+	if ( cg_snow.integer == 2 ) {
+		if ( isWinter < 0 ) {
+			qtime_t qt;
+			trap_RealTime( &qt );
+			isWinter = ( qt.tm_mon == 11 || qt.tm_mon <= 1 );
+		}
+		if ( !isWinter ) {
+			return;
+		}
+	}
+
+	if ( abs( cg.time - lastTime ) < 25 ) {
+		return;
+	}
+	lastTime = cg.time;
+
+	for ( i = 0; i < 32; i++ ) {
+		vec3_t start, end;
+		trace_t trace;
+
+		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 2048.0f, cg.refdef.vieworg[1] + crandom() * 2048.0f, cg.refdef.vieworg[2] );
+		VectorSet( end, start[0], start[1], start[2] + 131072 );
+		CG_Trace( &trace, start, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
+		if ( !( trace.surfaceFlags & SURF_SKY ) ) {
+			continue;
+		}
+
+		VectorCopy( trace.endpos, start );
+		if ( start[2] > cg.refdef.vieworg[2] + 1024.0f ) {
+			start[2] = cg.refdef.vieworg[2] + 1024.0f;
+		}
+
+		VectorSet( end, start[0], start[1], start[2] - 2048.0f );
+		CG_Trace( &trace, start, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID | MASK_WATER );
+		if ( start[2] > trace.endpos[2] ) {
+			start[2] = trace.endpos[2] + random() * ( start[2] - trace.endpos[2] );
+			CG_ParticleSnow( cgs.media.snowTrailShader, start, trace.endpos, 1, 0, 0, qtrue );
+		}
+	}
 }
