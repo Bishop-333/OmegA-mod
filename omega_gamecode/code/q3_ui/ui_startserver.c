@@ -709,6 +709,7 @@ SERVER OPTIONS MENU *****
 #define ID_BACK 28
 #define ID_DMFLAGS 29
 #define ID_MUTATORS 30
+#define ID_FILLBOTS 31
 
 #define PLAYER_SLOTS 12
 
@@ -735,6 +736,7 @@ typedef struct {
 	menulist_s lmsMode;
 	menuradiobutton_s freeze;
 	menulist_s botSkill;
+	menutext_s fillBots;
 
 	menutext_s dmflags;
 	menutext_s mutators;
@@ -1090,6 +1092,8 @@ ServerOptions_Event
 =================
 */
 static void ServerOptions_Event( void *ptr, int event ) {
+	int n;
+
 	switch ( ( (menucommon_s *)ptr )->id ) {
 
 		case ID_PLAYER_TYPE:
@@ -1102,18 +1106,33 @@ static void ServerOptions_Event( void *ptr, int event ) {
 		case ID_MAXCLIENTS:
 			ServerOptions_SetPlayerItems();
 			break;
+
 		case ID_DMFLAGS:
 			if ( event != QM_ACTIVATED ) {
 				break;
 			}
 			UI_DMflagsOptionsMenu();
 			break;
+
 		case ID_MUTATORS:
 			if ( event != QM_ACTIVATED ) {
 				break;
 			}
 			UI_MutatorsOptionsMenu();
 			break;
+
+		case ID_FILLBOTS:
+			if ( event != QM_ACTIVATED ) {
+				break;
+			}
+			for ( n = 1; n < PLAYER_SLOTS; n++ ) {
+				if ( s_serveroptions.playerType[n].curvalue == 0 ) {
+					s_serveroptions.playerType[n].curvalue = 1;
+				}
+			}
+			ServerOptions_SetPlayerItems();
+			break;
+
 		case ID_GO:
 			if ( event != QM_ACTIVATED ) {
 				break;
@@ -1669,7 +1688,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 		s_serveroptions.hostname.field.maxchars = 64;
 	}
 
-	y = 80;
+	y = 64;
 	s_serveroptions.botSkill.generic.type = MTYPE_SPINCONTROL;
 	s_serveroptions.botSkill.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_serveroptions.botSkill.generic.name = "Bot Skill:";
@@ -1677,6 +1696,17 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	s_serveroptions.botSkill.generic.y = y;
 	s_serveroptions.botSkill.itemnames = botSkill_list;
 	s_serveroptions.botSkill.curvalue = 2;
+
+	y += ( SMALLCHAR_HEIGHT + 4 );
+	s_serveroptions.fillBots.generic.type = MTYPE_CTEXT;
+	s_serveroptions.fillBots.string = "Fill with Bots";
+	s_serveroptions.fillBots.generic.flags = QMF_PULSEIFFOCUS;
+	s_serveroptions.fillBots.generic.callback = ServerOptions_Event;
+	s_serveroptions.fillBots.generic.id = ID_FILLBOTS;
+	s_serveroptions.fillBots.generic.x = 40;
+	s_serveroptions.fillBots.generic.y = y;
+	s_serveroptions.fillBots.style = UI_SMALLFONT;
+	s_serveroptions.fillBots.color = text_color_normal;
 
 	y += ( 2 * SMALLCHAR_HEIGHT );
 	s_serveroptions.player0.generic.type = MTYPE_TEXT;
@@ -1781,6 +1811,7 @@ static void ServerOptions_MenuInit( qboolean multiplayer ) {
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.picframe );
 
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.botSkill );
+	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.fillBots );
 	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.player0 );
 	for ( n = 0; n < PLAYER_SLOTS; n++ ) {
 		if ( n != 0 ) {
