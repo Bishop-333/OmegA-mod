@@ -18,6 +18,16 @@ sprites/foe
 	}
 }
 
+sprites/frozen
+{
+	nomipmaps
+	{
+		map sprites/snowflake
+		blendfunc blend
+		rgbGen vertex
+	}
+}
+
 models/flags/b_flag
 {
 	cull disable

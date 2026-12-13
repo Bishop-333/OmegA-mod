@@ -2263,14 +2263,14 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 					CG_PlayerFloatSprite( cent, origin, cgs.media.flagShader[0] );
 				} else if ( cent->currentState.clientNum != cg.snap->ps.clientNum ) {
 					if ( CG_IsFrozenPlayer( cent ) ) {
-						CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendThroughWallsShader, colorCyan );
+						CG_PlayerFloatSpriteColor( cent, origin, cgs.media.snowflakeThroughWallsShader, colorCyan );
 					} else {
 						CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendThroughWallsShader, colorGreen );
 					}
 				}
 			} else if ( cent->currentState.clientNum != cg.snap->ps.clientNum ) {
 				if ( CG_IsFrozenPlayer( cent ) ) {
-					CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendShader, colorCyan );
+					CG_PlayerFloatSpriteColor( cent, origin, cgs.media.snowflakeShader, colorCyan );
 				} else {
 					CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendShader, colorGreen );
 				}
@@ -2289,7 +2289,11 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 			trap_CM_BoxTrace( &trace, cg.refdef.vieworg, origin, 0, 0, 0, MASK_SOLID );
 
 			if ( trace.fraction == 1.0f ) {
-				CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendShader, colorCornellRed );
+				if ( CG_IsFrozenPlayer( cent ) ) {
+					CG_PlayerFloatSpriteColor( cent, origin, cgs.media.snowflakeShader, colorCornellRed );
+				} else {
+					CG_PlayerFloatSpriteColor( cent, origin, cgs.media.friendShader, colorCornellRed );
+				}
 			}
 		}
 		return;

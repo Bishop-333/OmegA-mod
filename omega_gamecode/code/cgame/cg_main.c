@@ -783,6 +783,11 @@ static void CG_RegisterGraphics( void ) {
 		cgs.media.blueCubeIcon = trap_R_RegisterShader( "icons/skull_blue" );
 	}
 
+	if ( BG_IsElimTeamGametype( cgs.gametype ) || cg_buildScript.integer ) {
+		cgs.media.redSnowflakeIcon = trap_R_RegisterShader( "icons/snowflake_red" );
+		cgs.media.blueSnowflakeIcon = trap_R_RegisterShader( "icons/snowflake_blue" );
+	}
+
 	// bright players shader
 	cgs.media.brightPlayers = trap_R_RegisterShader( "brightPlayers" );
 	cgs.media.brightPlayers2 = trap_R_RegisterShader( "brightPlayers2" );
@@ -856,10 +861,12 @@ static void CG_RegisterGraphics( void ) {
 	     cg_buildScript.integer ) {
 
 		cgs.media.friendThroughWallsShader = trap_R_RegisterShader( "sprites/foe2.tga" );
+		cgs.media.snowflakeThroughWallsShader = trap_R_RegisterShader( "sprites/snowflake.png" );
 		cgs.media.redQuadShader = trap_R_RegisterShader( "powerups/blueflag" );
 		cgs.media.blueKamikazeShader = trap_R_RegisterShader( "models/weaphits/kamikblu" );
 	}
 	cgs.media.friendShader = trap_R_RegisterShader( "sprites/foe" );
+	cgs.media.snowflakeShader = trap_R_RegisterShader( "sprites/frozen" );
 
 	cgs.media.teamStatusBar = trap_R_RegisterShader( "gfx/2d/colorbar.tga" );
 

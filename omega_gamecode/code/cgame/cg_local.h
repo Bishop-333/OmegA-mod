@@ -715,6 +715,8 @@ typedef struct {
 	qhandle_t blueCubeModel;
 	qhandle_t redCubeIcon;
 	qhandle_t blueCubeIcon;
+	qhandle_t redSnowflakeIcon;
+	qhandle_t blueSnowflakeIcon;
 	qhandle_t redFlagModel;
 	qhandle_t blueFlagModel;
 	qhandle_t neutralFlagModel;
@@ -780,6 +782,8 @@ typedef struct {
 
 	qhandle_t friendShader;
 	qhandle_t friendThroughWallsShader;
+	qhandle_t snowflakeShader;
+	qhandle_t snowflakeThroughWallsShader;
 
 	qhandle_t balloonShader;
 	qhandle_t connectionShader;

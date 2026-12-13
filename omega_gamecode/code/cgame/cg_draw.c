@@ -1583,7 +1583,11 @@ static float CG_DrawScores( float y ) {
 			s = va( "%i", cgs.blueLivingCount );
 			w = CG_DrawStrlen( s ) * MEDIUMCHAR_WIDTH + 8;
 			x -= w + 20;
-			CG_DrawPic( x, y1, 20, 20, cgs.media.blueCubeIcon );
+			if ( cgs.freezetag ) {
+				CG_DrawPic( x, y1, 20, 20, cgs.media.blueSnowflakeIcon );
+			} else {
+				CG_DrawPic( x, y1, 20, 20, cgs.media.blueCubeIcon );
+			}
 			CG_DrawStringExt( x + 24, y1 + 2, s, color, qfalse, qtrue, MEDIUMCHAR_WIDTH, MEDIUMCHAR_HEIGHT, 0 );
 
 			color[0] = 1.0f;
@@ -1593,7 +1597,11 @@ static float CG_DrawScores( float y ) {
 			x -= 40;
 			s = va( "%i", cgs.redLivingCount );
 			w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH + 8;
-			CG_DrawPic( x, y1, 20, 20, cgs.media.redCubeIcon );
+			if ( cgs.freezetag ) {
+				CG_DrawPic( x, y1, 20, 20, cgs.media.redSnowflakeIcon );
+			} else {
+				CG_DrawPic( x, y1, 20, 20, cgs.media.redCubeIcon );
+			}
 			CG_DrawStringExt( x + 24, y1 + 2, s, color, qfalse, qtrue, MEDIUMCHAR_WIDTH, MEDIUMCHAR_HEIGHT, 0 );
 		}
 
