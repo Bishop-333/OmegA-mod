@@ -1425,11 +1425,12 @@ static void ClientThink_real( gentity_t *ent ) {
 		Weapon_HookFree( client->hook );
 	}
 
-	if ( client->ps.weapon == WP_SHOTGUN ) {
+	if ( client->ps.weapon == WP_SHOTGUN && client->ps.pm_type == PM_NORMAL ) {
 		if ( !client->lasersight ) {
 			Laser_Gen( ent, 1 );
+			client->lasersight->count = 1;
 		}
-	} else if ( client->lasersight && !g_cheats.integer ) {
+	} else if ( client->lasersight && client->lasersight->count ) {
 		G_FreeEntity( client->lasersight );
 		client->lasersight = NULL;
 	}
