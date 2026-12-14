@@ -579,7 +579,7 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 
 		// Ridah, had to do this or MAX_POLYS is being exceeded in village1.bsp
 		VectorSubtract( org, cg.refdef.vieworg, delta );
-		if ( DotProduct( delta, pvforward ) <= 0.0f || VectorLengthSquared( delta ) > Square( 1024 ) ) {
+		if ( DotProduct( delta, pvforward ) <= 0.0f || VectorLengthSquared( delta ) > Square( 2048 ) ) {
 			return;
 		}
 		// done.
@@ -1910,7 +1910,7 @@ CG_AddSnow
 void CG_AddSnow( void ) {
 	static int isWinter = -1;
 	static int lastTime = 0;
-	int i;
+	int i, j;
 
 	if ( !cg_snow.integer ) {
 		return;
@@ -1931,11 +1931,16 @@ void CG_AddSnow( void ) {
 	}
 	lastTime = cg.time;
 
-	for ( i = 0; i < 24; i++ ) {
+	for ( i = 0; i < 32; i++ ) {
 		vec3_t start, end;
 		trace_t trace;
+		float height;
 
-		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 1024.0f, cg.refdef.vieworg[1] + crandom() * 1024.0f, cg.refdef.vieworg[2] );
+		if ( !free_particles ) {
+			break;
+		}
+
+		VectorSet( start, cg.refdef.vieworg[0] + crandom() * 2048.0f, cg.refdef.vieworg[1] + crandom() * 2048.0f, cg.refdef.vieworg[2] );
 		VectorSet( end, start[0], start[1], start[2] + 131072 );
 		trap_CM_BoxTrace( &trace, start, end, NULL, NULL, 0, MASK_SOLID );
 		if ( !( trace.surfaceFlags & SURF_SKY ) ) {
@@ -1949,9 +1954,12 @@ void CG_AddSnow( void ) {
 
 		VectorSet( end, start[0], start[1], start[2] - 2048.0f );
 		trap_CM_BoxTrace( &trace, start, end, NULL, NULL, 0, MASK_SOLID | MASK_WATER );
-		if ( start[2] > trace.endpos[2] ) {
-			start[2] = trace.endpos[2] + random() * ( start[2] - trace.endpos[2] );
-			CG_ParticleSnow( cgs.media.snowTrailShader, start, trace.endpos, 1, 0, 0, qtrue );
+		height = start[2] - trace.endpos[2];
+		if ( height > 0 ) {
+			for ( j = 0; j < 2; j++ ) {
+				start[2] = trace.endpos[2] + random() * height;
+				CG_ParticleSnow( cgs.media.snowTrailShader, start, trace.endpos, 1, 32.0f, 0, qtrue );
+			}
 		}
 	}
 }
