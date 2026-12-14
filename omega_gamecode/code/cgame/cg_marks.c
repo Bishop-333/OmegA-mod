@@ -1908,22 +1908,11 @@ CG_AddSnow
 ======================
 */
 void CG_AddSnow( void ) {
-	static int isWinter = -1;
 	static int lastTime = 0;
 	int i, j;
 
-	if ( !cg_snow.integer ) {
+	if ( !cg_snow.integer || !cgs.freezetag ) {
 		return;
-	}
-	if ( cg_snow.integer == 2 ) {
-		if ( isWinter < 0 ) {
-			qtime_t qt;
-			trap_RealTime( &qt );
-			isWinter = ( qt.tm_mon == 11 || qt.tm_mon <= 1 );
-		}
-		if ( !isWinter ) {
-			return;
-		}
 	}
 
 	if ( abs( cg.time - lastTime ) < 25 ) {
