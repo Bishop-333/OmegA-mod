@@ -26,11 +26,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define MAX_LOADING_PLAYER_ICONS 16
 #define MAX_LOADING_ITEM_ICONS 26
+#define LEVELSHOT_FADE_TIME 200
 
 static int loadingPlayerIconCount;
 static int loadingItemIconCount;
 static qhandle_t loadingPlayerIcons[MAX_LOADING_PLAYER_ICONS];
 static qhandle_t loadingItemIcons[MAX_LOADING_ITEM_ICONS];
+static qhandle_t levelshot;
+static int levelshotFadeStartTime = -1;
 
 static float trap_Cvar_VariableValue( const char *var_name ) {
 	char buf[128];
@@ -156,7 +159,6 @@ void CG_DrawInformation( void ) {
 	const char *sysInfo;
 	int y;
 	int value;
-	qhandle_t levelshot;
 	qhandle_t detail;
 	char buf[1024];
 
@@ -168,6 +170,7 @@ void CG_DrawInformation( void ) {
 	if ( !levelshot ) {
 		levelshot = trap_R_RegisterShaderNoMip( "menu/art/unknownmap" );
 	}
+	levelshotFadeStartTime = 0;
 	trap_R_SetColor( NULL );
 	CG_DrawPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, levelshot );
 
@@ -296,4 +299,36 @@ void CG_DrawInformation( void ) {
 		                           UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, colorWhite );
 		y += PROP_HEIGHT;
 	}
+}
+
+/*
+====================
+CG_DrawLevelshotFade
+====================
+*/
+void CG_DrawLevelshotFade( void ) {
+	int now, elapsed;
+	vec4_t color;
+
+	if ( levelshotFadeStartTime < 0 ) {
+		return;
+	}
+
+	now = trap_Milliseconds();
+	if ( levelshotFadeStartTime == 0 ) {
+		levelshotFadeStartTime = now;
+	}
+
+	elapsed = now - levelshotFadeStartTime;
+	if ( elapsed >= LEVELSHOT_FADE_TIME ) {
+		levelshotFadeStartTime = -1;
+		return;
+	}
+
+	color[0] = color[1] = color[2] = 1.0f;
+	color[3] = 1.0f - (float)elapsed / LEVELSHOT_FADE_TIME;
+
+	trap_R_SetColor( color );
+	CG_DrawPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, levelshot );
+	trap_R_SetColor( NULL );
 }
