@@ -32,7 +32,7 @@ textures/cosmo_sfx/flag_oa_brown1
 	nopicmip
         
     {
-        map textures/cosmo_sfx/flag_oa_brown
+        map textures/cosmo_sfx/flag_oa_brown1
         blendFunc GL_ONE GL_ZERO
         alphaFunc GE128
 		rgbGen identity
