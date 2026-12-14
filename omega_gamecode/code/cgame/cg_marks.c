@@ -515,6 +515,7 @@ CG_AddParticleToScene
 */
 static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 	vec3_t point;
+	vec3_t delta;
 	polyVert_t verts[4];
 	float width;
 	float height;
@@ -577,7 +578,8 @@ static void CG_AddParticleToScene( cparticle_t *p, vec3_t org, float alpha ) {
 		}
 
 		// Ridah, had to do this or MAX_POLYS is being exceeded in village1.bsp
-		if ( DistanceSquared( cg.snap->ps.origin, org ) > Square( 1536 ) ) {
+		VectorSubtract( org, cg.refdef.vieworg, delta );
+		if ( DotProduct( delta, pvforward ) <= 0.0f || VectorLengthSquared( delta ) > Square( 1024 ) ) {
 			return;
 		}
 		// done.
