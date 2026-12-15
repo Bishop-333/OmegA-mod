@@ -786,6 +786,7 @@ typedef struct {
 	qhandle_t snowflakeThroughWallsShader;
 
 	qhandle_t balloonShader;
+	qhandle_t consoleShader;
 	qhandle_t connectionShader;
 
 	qhandle_t selectShader;

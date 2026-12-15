@@ -2177,6 +2177,11 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 		return;
 	}
 
+	if ( cent->currentState.number == cg.clientNum && ( trap_Key_GetCatcher() & KEYCATCH_CONSOLE ) ) {
+		CG_PlayerFloatSprite( cent, origin, cgs.media.consoleShader );
+		return;
+	}
+
 	if ( cent->currentState.eFlags & EF_TALK ) {
 		CG_PlayerFloatSprite( cent, origin, cgs.media.balloonShader );
 		return;

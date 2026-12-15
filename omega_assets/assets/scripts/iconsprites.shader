@@ -590,6 +590,14 @@ sprites/balloon3
 	}
 }
 
+sprites/console
+{
+	{
+		AnimMap 2 sprites/console1.jpg sprites/console2.jpg
+		blendFunc GL_ONE GL_ONE
+	}
+}
+
 sprites/happy
 {
 	{
