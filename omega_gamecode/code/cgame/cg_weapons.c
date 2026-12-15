@@ -1354,6 +1354,8 @@ static float CG_MachinegunSpinAngle( centity_t *cent ) {
 	delta = cg.time - cent->pe.barrelTime;
 	if ( cent->pe.barrelSpinning ) {
 		angle = cent->pe.barrelAngle + delta * SPIN_SPEED;
+	} else if ( !cent->pe.barrelTime ) {
+		angle = cent->pe.barrelAngle;
 	} else {
 		if ( delta > COAST_TIME ) {
 			delta = COAST_TIME;

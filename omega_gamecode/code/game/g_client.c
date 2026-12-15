@@ -2058,6 +2058,14 @@ void ClientSpawn( gentity_t *ent ) {
 	if ( ( ent->client->sess.sessionTeam == TEAM_SPECTATOR ) || ( ( client->ps.pm_type == PM_SPECTATOR || client->isEliminated ) && G_IsElimGametype() ) ) {
 	} else {
 		if ( !respawn_inplace ) {
+			trace_t tr;
+
+			VectorSet( origin, spawn_origin[0], spawn_origin[1], spawn_origin[2] - 64 );
+			trap_Trace( &tr, spawn_origin, ent->r.mins, ent->r.maxs, origin, ent->s.number, ent->clipmask & ~CONTENTS_BODY );
+			if ( !tr.startsolid && tr.fraction < 1.0f ) {
+				G_SetOrigin( ent, tr.endpos );
+				VectorCopy( tr.endpos, client->ps.origin );
+			}
 			G_KillBox( ent );
 		}
 		trap_LinkEntity( ent );
