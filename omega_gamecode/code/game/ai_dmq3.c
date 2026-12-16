@@ -804,7 +804,6 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 	//
 	if ( bs->owndecision_time > FloatTime() )
 		return;
-	;
 	//if the bot is roaming
 	if ( bs->ctfroam_time > FloatTime() )
 		return;
@@ -1000,7 +999,6 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 	//
 	if ( bs->owndecision_time > FloatTime() )
 		return;
-	;
 	//if the bot is roaming
 	if ( bs->ctfroam_time > FloatTime() )
 		return;
@@ -3143,17 +3141,190 @@ int BotEnemyCubeCarrierVisible( bot_state_t *bs ) {
 
 /*
 ==================
+BotGetWeaponAim
+==================
+*/
+static void BotGetWeaponAim( const bot_state_t *bs, int weapon, float *aim_accuracy, float *aim_skill ) {
+	switch ( weapon ) {
+		case WP_MACHINEGUN:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_MACHINEGUN, 0, 1 );
+			break;
+		case WP_SHOTGUN:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_SHOTGUN, 0, 1 );
+			break;
+		case WP_GRENADE_LAUNCHER:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_GRENADELAUNCHER, 0, 1 );
+			*aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_GRENADELAUNCHER, 0, 1 );
+			break;
+		case WP_ROCKET_LAUNCHER:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_ROCKETLAUNCHER, 0, 1 );
+			*aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_ROCKETLAUNCHER, 0, 1 );
+			break;
+		case WP_LIGHTNING:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_LIGHTNING, 0, 1 );
+			break;
+		case WP_RAILGUN:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_RAILGUN, 0, 1 );
+			break;
+		case WP_PLASMAGUN:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_PLASMAGUN, 0, 1 );
+			*aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_PLASMAGUN, 0, 1 );
+			break;
+		case WP_BFG:
+			*aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_BFG10K, 0, 1 );
+			*aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_BFG10K, 0, 1 );
+			break;
+	}
+}
+
+/*
+==================
+BotPredictEnemyPosition
+==================
+*/
+static void BotPredictEnemyPosition( bot_state_t *bs, const aas_entityinfo_t *entinfo, const weaponinfo_t *wi, float aim_skill, vec3_t bestorigin ) {
+	float dist, speed;
+	vec3_t dir, cmdmove;
+
+	VectorSubtract( bestorigin, bs->origin, dir );
+	dist = VectorLengthSquared( dir );
+	VectorSubtract( entinfo->origin, bs->enemyorigin, dir );
+	//if the enemy is NOT pretty far away and strafing just small steps left and right
+	if ( !( dist > Square( 100 ) && VectorLengthSquared( dir ) < Square( 32 ) ) ) {
+		//if skilled enough do exact prediction
+		if ( aim_skill > 0.8f &&
+		     //if the weapon is ready to fire
+		     bs->cur_ps.weaponstate == WEAPON_READY ) {
+			aas_clientmove_t move;
+			vec3_t origin;
+
+			VectorSubtract( entinfo->origin, bs->origin, dir );
+			//distance towards the enemy
+			dist = VectorLength( dir );
+			//direction the enemy is moving in
+			VectorSubtract( entinfo->origin, entinfo->lastvisorigin, dir );
+			//
+			VectorScale( dir, 1 / entinfo->update_time, dir );
+			//
+			VectorCopy( entinfo->origin, origin );
+			origin[2] += 1;
+			//
+			VectorClear( cmdmove );
+			trap_AAS_PredictClientMovement( &move, bs->enemy, origin,
+			                                PRESENCE_CROUCH, qfalse,
+			                                dir, cmdmove, 0,
+			                                dist * 10 / wi->speed, 0.1f, 0, 0, qfalse );
+			VectorCopy( move.endpos, bestorigin );
+		}
+		//if not that skilled do linear prediction
+		else if ( aim_skill > 0.4f ) {
+			VectorSubtract( entinfo->origin, bs->origin, dir );
+			//distance towards the enemy
+			dist = VectorLength( dir );
+			//direction the enemy is moving in
+			VectorSubtract( entinfo->origin, entinfo->lastvisorigin, dir );
+			dir[2] = 0;
+			//
+			speed = VectorNormalize( dir ) / entinfo->update_time;
+			//best spot to aim at
+			VectorMA( entinfo->origin, ( dist / wi->speed ) * speed, dir, bestorigin );
+		}
+	}
+}
+
+/*
+==================
+BotAimAtGround
+==================
+*/
+static void BotAimAtGround( bot_state_t *bs, aas_entityinfo_t *entinfo, vec3_t start, vec3_t bestorigin ) {
+	vec3_t dir, end, groundtarget;
+	bsp_trace_t trace;
+
+	//if the enemy isn't standing significantly higher than the bot and isn't in water
+	if ( entinfo->origin[2] < bs->origin[2] + 16 &&
+	     !( trap_AAS_PointContents( entinfo->origin ) & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) ) {
+		//try to aim at the ground in front of the enemy
+		VectorCopy( entinfo->origin, end );
+		end[2] -= 64;
+		BotAI_Trace( &trace, entinfo->origin, NULL, NULL, end, entinfo->number, MASK_SHOT );
+		//
+		VectorCopy( bestorigin, groundtarget );
+		if ( trace.startsolid )
+			groundtarget[2] = entinfo->origin[2] - 16;
+		else
+			groundtarget[2] = trace.endpos[2] - 8;
+		//trace a line from projectile start to ground target
+		BotAI_Trace( &trace, start, NULL, NULL, groundtarget, bs->entitynum, MASK_SHOT );
+		//if hitpoint is not vertically too far from the ground target
+		if ( fabs( trace.endpos[2] - groundtarget[2] ) < 50 ) {
+			VectorSubtract( trace.endpos, groundtarget, dir );
+			//if the hitpoint is near enough the ground target
+			if ( VectorLengthSquared( dir ) < Square( 60 ) ) {
+				VectorSubtract( trace.endpos, start, dir );
+				//if the hitpoint is far enough from the bot
+				if ( VectorLengthSquared( dir ) > Square( 100 ) ) {
+					//check if the bot is visible from the ground target
+					trace.endpos[2] += 1;
+					BotAI_Trace( &trace, trace.endpos, NULL, NULL, entinfo->origin, entinfo->number, MASK_SHOT );
+					if ( trace.fraction >= 1 ) {
+						VectorCopy( groundtarget, bestorigin );
+					}
+				}
+			}
+		}
+	}
+}
+
+/*
+==================
+BotAimAtHiddenEnemy
+==================
+*/
+static void BotAimAtHiddenEnemy( bot_state_t *bs, int weapon, float aim_skill, float *aim_accuracy, vec3_t bestorigin ) {
+	vec3_t dir;
+	bot_goal_t goal;
+	vec3_t target;
+
+	VectorCopy( bs->lastenemyorigin, bestorigin );
+	bestorigin[2] += 8;
+	//if the bot is skilled enough
+	if ( aim_skill > 0.5f ) {
+		//do prediction shots around corners
+		if ( weapon == WP_BFG ||
+		     weapon == WP_ROCKET_LAUNCHER ||
+		     weapon == WP_GRENADE_LAUNCHER ) {
+			//create the chase goal
+			goal.entitynum = bs->client;
+			goal.areanum = bs->areanum;
+			VectorCopy( bs->eye, goal.origin );
+			VectorSet( goal.mins, -8, -8, -8 );
+			VectorSet( goal.maxs, 8, 8, 8 );
+			//
+			if ( trap_BotPredictVisiblePosition( bs->lastenemyorigin, bs->lastenemyareanum, &goal, TFL_DEFAULT, target ) ) {
+				VectorSubtract( target, bs->eye, dir );
+				if ( VectorLengthSquared( dir ) > Square( 80 ) ) {
+					VectorCopy( target, bestorigin );
+					bestorigin[2] -= 20;
+				}
+			}
+			*aim_accuracy = 1;
+		}
+	}
+}
+
+/*
+==================
 BotAimAtEnemy
 ==================
 */
 void BotAimAtEnemy( bot_state_t *bs ) {
 	int i, enemyvisible;
-	float dist, f, aim_skill, aim_accuracy, speed, reactiontime;
-	vec3_t dir, bestorigin, end, start, groundtarget, cmdmove, enemyvelocity;
+	float dist, f, aim_skill, aim_accuracy, reactiontime;
+	vec3_t dir, bestorigin, start, enemyvelocity;
 	vec3_t mins = { -4, -4, -4 }, maxs = { 4, 4, 4 };
 	weaponinfo_t wi;
 	aas_entityinfo_t entinfo;
-	bot_goal_t goal;
 	bsp_trace_t trace;
 	vec3_t target;
 
@@ -3197,27 +3368,7 @@ void BotAimAtEnemy( bot_state_t *bs ) {
 	//get the weapon information
 	trap_BotGetWeaponInfo( bs->ws, bs->weaponnum, &wi );
 	//get the weapon specific aim accuracy and or aim skill
-	if ( wi.number == WP_MACHINEGUN ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_MACHINEGUN, 0, 1 );
-	} else if ( wi.number == WP_SHOTGUN ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_SHOTGUN, 0, 1 );
-	} else if ( wi.number == WP_GRENADE_LAUNCHER ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_GRENADELAUNCHER, 0, 1 );
-		aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_GRENADELAUNCHER, 0, 1 );
-	} else if ( wi.number == WP_ROCKET_LAUNCHER ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_ROCKETLAUNCHER, 0, 1 );
-		aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_ROCKETLAUNCHER, 0, 1 );
-	} else if ( wi.number == WP_LIGHTNING ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_LIGHTNING, 0, 1 );
-	} else if ( wi.number == WP_RAILGUN ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_RAILGUN, 0, 1 );
-	} else if ( wi.number == WP_PLASMAGUN ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_PLASMAGUN, 0, 1 );
-		aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_PLASMAGUN, 0, 1 );
-	} else if ( wi.number == WP_BFG ) {
-		aim_accuracy = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_ACCURACY_BFG10K, 0, 1 );
-		aim_skill = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_AIM_SKILL_BFG10K, 0, 1 );
-	}
+	BotGetWeaponAim( bs, wi.number, &aim_accuracy, &aim_skill );
 	//
 	if ( aim_accuracy <= 0 ) aim_accuracy = 0.0001f;
 	//get the enemy entity information
@@ -3268,118 +3419,17 @@ void BotAimAtEnemy( bot_state_t *bs ) {
 		}
 		//if it is not an instant hit weapon the bot might want to predict the enemy
 		if ( wi.speed ) {
-			//
-			VectorSubtract( bestorigin, bs->origin, dir );
-			dist = VectorLengthSquared( dir );
-			VectorSubtract( entinfo.origin, bs->enemyorigin, dir );
-			//if the enemy is NOT pretty far away and strafing just small steps left and right
-			if ( !( dist > Square( 100 ) && VectorLengthSquared( dir ) < Square( 32 ) ) ) {
-				//if skilled enough do exact prediction
-				if ( aim_skill > 0.8f &&
-				     //if the weapon is ready to fire
-				     bs->cur_ps.weaponstate == WEAPON_READY ) {
-					aas_clientmove_t move;
-					vec3_t origin;
-
-					VectorSubtract( entinfo.origin, bs->origin, dir );
-					//distance towards the enemy
-					dist = VectorLength( dir );
-					//direction the enemy is moving in
-					VectorSubtract( entinfo.origin, entinfo.lastvisorigin, dir );
-					//
-					VectorScale( dir, 1 / entinfo.update_time, dir );
-					//
-					VectorCopy( entinfo.origin, origin );
-					origin[2] += 1;
-					//
-					VectorClear( cmdmove );
-					trap_AAS_PredictClientMovement( &move, bs->enemy, origin,
-					                                PRESENCE_CROUCH, qfalse,
-					                                dir, cmdmove, 0,
-					                                dist * 10 / wi.speed, 0.1f, 0, 0, qfalse );
-					VectorCopy( move.endpos, bestorigin );
-				}
-				//if not that skilled do linear prediction
-				else if ( aim_skill > 0.4f ) {
-					VectorSubtract( entinfo.origin, bs->origin, dir );
-					//distance towards the enemy
-					dist = VectorLength( dir );
-					//direction the enemy is moving in
-					VectorSubtract( entinfo.origin, entinfo.lastvisorigin, dir );
-					dir[2] = 0;
-					//
-					speed = VectorNormalize( dir ) / entinfo.update_time;
-					//best spot to aim at
-					VectorMA( entinfo.origin, ( dist / wi.speed ) * speed, dir, bestorigin );
-				}
-			}
+			BotPredictEnemyPosition( bs, &entinfo, &wi, aim_skill, bestorigin );
 		}
 		//if the projectile does large radial damage
 		if ( aim_skill > 0.6f && ( wi.proj.damagetype & DAMAGETYPE_RADIAL ) && wi.proj.radius > 50 ) {
-			//if the enemy isn't standing significantly higher than the bot and isn't in water
-			if ( entinfo.origin[2] < bs->origin[2] + 16 &&
-			     !( trap_AAS_PointContents( entinfo.origin ) & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) ) {
-				//try to aim at the ground in front of the enemy
-				VectorCopy( entinfo.origin, end );
-				end[2] -= 64;
-				BotAI_Trace( &trace, entinfo.origin, NULL, NULL, end, entinfo.number, MASK_SHOT );
-				//
-				VectorCopy( bestorigin, groundtarget );
-				if ( trace.startsolid )
-					groundtarget[2] = entinfo.origin[2] - 16;
-				else
-					groundtarget[2] = trace.endpos[2] - 8;
-				//trace a line from projectile start to ground target
-				BotAI_Trace( &trace, start, NULL, NULL, groundtarget, bs->entitynum, MASK_SHOT );
-				//if hitpoint is not vertically too far from the ground target
-				if ( fabs( trace.endpos[2] - groundtarget[2] ) < 50 ) {
-					VectorSubtract( trace.endpos, groundtarget, dir );
-					//if the hitpoint is near enough the ground target
-					if ( VectorLengthSquared( dir ) < Square( 60 ) ) {
-						VectorSubtract( trace.endpos, start, dir );
-						//if the hitpoint is far enough from the bot
-						if ( VectorLengthSquared( dir ) > Square( 100 ) ) {
-							//check if the bot is visible from the ground target
-							trace.endpos[2] += 1;
-							BotAI_Trace( &trace, trace.endpos, NULL, NULL, entinfo.origin, entinfo.number, MASK_SHOT );
-							if ( trace.fraction >= 1 ) {
-								VectorCopy( groundtarget, bestorigin );
-							}
-						}
-					}
-				}
-			}
+			BotAimAtGround( bs, &entinfo, start, bestorigin );
 		}
 		bestorigin[0] += 20 * crandom() * ( 1 - aim_accuracy );
 		bestorigin[1] += 20 * crandom() * ( 1 - aim_accuracy );
 		bestorigin[2] += 10 * crandom() * ( 1 - aim_accuracy );
 	} else {
-		//
-		VectorCopy( bs->lastenemyorigin, bestorigin );
-		bestorigin[2] += 8;
-		//if the bot is skilled enough
-		if ( aim_skill > 0.5f ) {
-			//do prediction shots around corners
-			if ( wi.number == WP_BFG ||
-			     wi.number == WP_ROCKET_LAUNCHER ||
-			     wi.number == WP_GRENADE_LAUNCHER ) {
-				//create the chase goal
-				goal.entitynum = bs->client;
-				goal.areanum = bs->areanum;
-				VectorCopy( bs->eye, goal.origin );
-				VectorSet( goal.mins, -8, -8, -8 );
-				VectorSet( goal.maxs, 8, 8, 8 );
-				//
-				if ( trap_BotPredictVisiblePosition( bs->lastenemyorigin, bs->lastenemyareanum, &goal, TFL_DEFAULT, target ) ) {
-					VectorSubtract( target, bs->eye, dir );
-					if ( VectorLengthSquared( dir ) > Square( 80 ) ) {
-						VectorCopy( target, bestorigin );
-						bestorigin[2] -= 20;
-					}
-				}
-				aim_accuracy = 1;
-			}
-		}
+		BotAimAtHiddenEnemy( bs, wi.number, aim_skill, &aim_accuracy, bestorigin );
 	}
 	//
 	if ( enemyvisible ) {
