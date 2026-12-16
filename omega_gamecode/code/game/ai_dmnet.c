@@ -284,6 +284,135 @@ static int BotGetItemLongTermGoal( bot_state_t *bs, int tfl, bot_goal_t *goal ) 
 
 /*
 ==================
+BotUpdateTeammateGoal
+==================
+*/
+static void BotUpdateTeammateGoal( bot_state_t *bs, aas_entityinfo_t *entinfo ) {
+	int areanum;
+
+	//if the entity information is valid (entity in PVS)
+	if ( entinfo->valid ) {
+		areanum = BotPointAreaNum( entinfo->origin );
+		if ( areanum && trap_AAS_AreaReachability( areanum ) ) {
+			//update team goal
+			bs->teamgoal.entitynum = bs->teammate;
+			bs->teamgoal.areanum = areanum;
+			VectorCopy( entinfo->origin, bs->teamgoal.origin );
+			VectorSet( bs->teamgoal.mins, -8, -8, -8 );
+			VectorSet( bs->teamgoal.maxs, 8, 8, 8 );
+		}
+	}
+}
+
+/*
+==================
+BotCheckCrouch
+==================
+*/
+static void BotCheckCrouch( bot_state_t *bs ) {
+	float croucher;
+
+	//don't crouch if crouched less than 5 seconds ago
+	if ( bs->attackcrouch_time < FloatTime() - 5 ) {
+		croucher = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_CROUCHER, 0, 1 );
+		if ( random() < bs->thinktime * croucher ) {
+			bs->attackcrouch_time = FloatTime() + 5 + croucher * 15;
+		}
+	}
+}
+
+/*
+==================
+BotLookAround
+==================
+*/
+static void BotLookAround( bot_state_t *bs ) {
+	vec3_t target, dir;
+
+	if ( random() < bs->thinktime * 0.8f ) {
+		BotRoamGoal( bs, target );
+		VectorSubtract( target, bs->origin, dir );
+		vectoangles( dir, bs->ideal_viewangles );
+		bs->ideal_viewangles[2] *= 0.5f;
+	}
+}
+
+/*
+==================
+BotCheckDefendAway
+==================
+*/
+static void BotCheckDefendAway( bot_state_t *bs, const bot_goal_t *goal ) {
+	vec3_t dir;
+
+	//if very close... go away for some time
+	VectorSubtract( goal->origin, bs->origin, dir );
+	if ( VectorLengthSquared( dir ) < Square( 70 ) ) {
+		trap_BotResetAvoidReach( bs->ms );
+		bs->defendaway_time = FloatTime() + 3 + 3 * random();
+		if ( BotHasPersistantPowerupAndWeapon( bs ) ) {
+			bs->defendaway_range = 100;
+		} else {
+			bs->defendaway_range = 350;
+		}
+	}
+}
+
+/*
+==================
+BotCheckTeamMessage
+==================
+*/
+static void BotCheckTeamMessage( bot_state_t *bs, char *type ) {
+	if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
+		BotAI_BotInitialChat( bs, type, NULL );
+		trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
+		bs->teammessage_time = 0;
+	}
+}
+
+/*
+==================
+BotSelectTeamGoal
+==================
+*/
+static qboolean BotSelectTeamGoal( bot_state_t *bs, bot_goal_t *goal, const bot_goal_t *redgoal, const bot_goal_t *bluegoal ) {
+	switch ( BotTeam( bs ) ) {
+		case TEAM_RED:
+			memcpy( goal, redgoal, sizeof( bot_goal_t ) );
+			return qtrue;
+		case TEAM_BLUE:
+			memcpy( goal, bluegoal, sizeof( bot_goal_t ) );
+			return qtrue;
+		default:
+			bs->ltgtype = 0;
+			return qfalse;
+	}
+}
+
+/*
+==================
+BotAttackEnemyBaseGoal
+==================
+*/
+static int BotAttackEnemyBaseGoal( bot_state_t *bs, bot_goal_t *goal, const bot_goal_t *redgoal, const bot_goal_t *bluegoal ) {
+	//check for bot typing status message
+	BotCheckTeamMessage( bs, "attackenemybase_start" );
+	if ( !BotSelectTeamGoal( bs, goal, redgoal, bluegoal ) )
+		return qfalse;
+	//quit rushing after 2 minutes
+	if ( bs->teamgoal_time < FloatTime() ) {
+		bs->ltgtype = 0;
+	}
+	//if touching the base flag the bot should loose the enemy flag
+	if ( trap_BotTouchingGoal( bs->origin, goal ) ) {
+		bs->attackaway_time = FloatTime() + 2 + 5 * random();
+	}
+	return qtrue;
+}
+
+/*
+==================
 BotGetLongTermGoal
 
 we could also create a separate AI node for every long term goal type
@@ -291,11 +420,10 @@ however this saves us a lot of code
 ==================
 */
 static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t *goal ) {
-	vec3_t target, dir;
+	vec3_t dir;
 	char netname[MAX_NETNAME];
 	char buf[MAX_MESSAGE_SIZE];
-	int areanum, teammates;
-	float croucher;
+	int teammates;
 	aas_entityinfo_t entinfo;
 	bot_waypoint_t *wp;
 
@@ -328,18 +456,7 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 			//last time the bot was NOT visible
 			bs->teammatevisible_time = FloatTime();
 		}
-		//if the entity information is valid (entity in PVS)
-		if ( entinfo.valid ) {
-			areanum = BotPointAreaNum( entinfo.origin );
-			if ( areanum && trap_AAS_AreaReachability( areanum ) ) {
-				//update team goal
-				bs->teamgoal.entitynum = bs->teammate;
-				bs->teamgoal.areanum = areanum;
-				VectorCopy( entinfo.origin, bs->teamgoal.origin );
-				VectorSet( bs->teamgoal.mins, -8, -8, -8 );
-				VectorSet( bs->teamgoal.maxs, 8, 8, 8 );
-			}
-		}
+		BotUpdateTeammateGoal( bs, &entinfo );
 		memcpy( goal, &bs->teamgoal, sizeof( bot_goal_t ) );
 		return qtrue;
 	}
@@ -364,14 +481,8 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		BotCountTeamMates( bs, &teammates, 256 );
 
 		if ( VectorLengthSquared( dir ) < Square( bs->formation_dist + ( teammates * bs->formation_dist - bs->formation_dist ) ) ) {
-			//check if the bot wants to crouch, don't crouch if crouched less than 5 seconds ago
-			if ( bs->attackcrouch_time < FloatTime() - 5 ) {
-				croucher = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_CROUCHER, 0, 1 );
-
-				if ( random() < bs->thinktime * croucher ) {
-					bs->attackcrouch_time = FloatTime() + 5 + croucher * 15;
-				}
-			}
+			//check if the bot wants to crouch
+			BotCheckCrouch( bs );
 			//don't crouch when swimming
 			if ( trap_AAS_Swimming( bs->origin ) ) {
 				bs->attackcrouch_time = FloatTime() - 1;
@@ -407,12 +518,7 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 				}
 			}
 			// look strategically around for enemies
-			if ( random() < bs->thinktime * 0.8f ) {
-				BotRoamGoal( bs, target );
-				VectorSubtract( target, bs->origin, dir );
-				vectoangles( dir, bs->ideal_viewangles );
-				bs->ideal_viewangles[2] *= 0.5f;
-			}
+			BotLookAround( bs );
 			//check if the bot wants to go for air
 			if ( BotGoForAir( bs, bs->tfl, &bs->teamgoal, 400 ) ) {
 				trap_BotResetLastAvoidReach( bs->ms );
@@ -427,18 +533,7 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 			BotCheckBlockedTeammates( bs );
 			return qfalse;
 		}
-		//if the entity information is valid (entity in PVS)
-		if ( entinfo.valid ) {
-			areanum = BotPointAreaNum( entinfo.origin );
-			if ( areanum && trap_AAS_AreaReachability( areanum ) ) {
-				//update team goal
-				bs->teamgoal.entitynum = bs->teammate;
-				bs->teamgoal.areanum = areanum;
-				VectorCopy( entinfo.origin, bs->teamgoal.origin );
-				VectorSet( bs->teamgoal.mins, -8, -8, -8 );
-				VectorSet( bs->teamgoal.maxs, 8, 8, 8 );
-			}
-		}
+		BotUpdateTeammateGoal( bs, &entinfo );
 		//the goal the bot should go for
 		memcpy( goal, &bs->teamgoal, sizeof( bot_goal_t ) );
 		//if the companion is NOT visible for too long
@@ -459,52 +554,24 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		}
 	}
 	//For double domination
-	if ( bs->ltgtype == LTG_POINTA &&
+	if ( ( bs->ltgtype == LTG_POINTA || bs->ltgtype == LTG_POINTB ) &&
 	     bs->defendaway_time < FloatTime() ) {
 		//check for bot typing status message
 		if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
 			trap_BotGoalName( bs->teamgoal.number, buf, sizeof( buf ) );
-			BotAI_BotInitialChat( bs, "dd_start_pointa", buf, NULL );
+			if ( bs->ltgtype == LTG_POINTA )
+				BotAI_BotInitialChat( bs, "dd_start_pointa", buf, NULL );
+			else
+				BotAI_BotInitialChat( bs, "dd_start_pointb", buf, NULL );
 			trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
 			bs->teammessage_time = 0;
 		}
 		//set the bot goal
-		memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-		//if very close... go away for some time
-		VectorSubtract( goal->origin, bs->origin, dir );
-		if ( VectorLengthSquared( dir ) < Square( 70 ) ) {
-			trap_BotResetAvoidReach( bs->ms );
-			bs->defendaway_time = FloatTime() + 3 + 3 * random();
-			if ( BotHasPersistantPowerupAndWeapon( bs ) ) {
-				bs->defendaway_range = 100;
-			} else {
-				bs->defendaway_range = 350;
-			}
-		}
-		return qtrue;
-	}
-	if ( bs->ltgtype == LTG_POINTB &&
-	     bs->defendaway_time < FloatTime() ) {
-		//check for bot typing status message
-		if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-			trap_BotGoalName( bs->teamgoal.number, buf, sizeof( buf ) );
-			BotAI_BotInitialChat( bs, "dd_start_pointb", buf, NULL );
-			trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-			bs->teammessage_time = 0;
-		}
-		//set the bot goal
-		memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-		//if very close... go away for some time
-		VectorSubtract( goal->origin, bs->origin, dir );
-		if ( VectorLengthSquared( dir ) < Square( 70 ) ) {
-			trap_BotResetAvoidReach( bs->ms );
-			bs->defendaway_time = FloatTime() + 3 + 3 * random();
-			if ( BotHasPersistantPowerupAndWeapon( bs ) ) {
-				bs->defendaway_range = 100;
-			} else {
-				bs->defendaway_range = 350;
-			}
-		}
+		if ( bs->ltgtype == LTG_POINTA )
+			memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
+		else
+			memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
+		BotCheckDefendAway( bs, goal );
 		return qtrue;
 	}
 	//if defending a key area
@@ -526,17 +593,7 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 			trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
 			bs->ltgtype = 0;
 		}
-		//if very close... go away for some time
-		VectorSubtract( goal->origin, bs->origin, dir );
-		if ( VectorLengthSquared( dir ) < Square( 70 ) ) {
-			trap_BotResetAvoidReach( bs->ms );
-			bs->defendaway_time = FloatTime() + 3 + 3 * random();
-			if ( BotHasPersistantPowerupAndWeapon( bs ) ) {
-				bs->defendaway_range = 100;
-			} else {
-				bs->defendaway_range = 350;
-			}
-		}
+		BotCheckDefendAway( bs, goal );
 		return qtrue;
 	}
 	//going to kill someone
@@ -635,20 +692,9 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 				bs->arrive_time = FloatTime();
 			}
 			//look strategically around for enemies
-			if ( random() < bs->thinktime * 0.8f ) {
-				BotRoamGoal( bs, target );
-				VectorSubtract( target, bs->origin, dir );
-				vectoangles( dir, bs->ideal_viewangles );
-				bs->ideal_viewangles[2] *= 0.5f;
-			}
+			BotLookAround( bs );
 			//check if the bot wants to crouch
-			//don't crouch if crouched less than 5 seconds ago
-			if ( bs->attackcrouch_time < FloatTime() - 5 ) {
-				croucher = trap_Characteristic_BFloat( bs->character, CHARACTERISTIC_CROUCHER, 0, 1 );
-				if ( random() < bs->thinktime * croucher ) {
-					bs->attackcrouch_time = FloatTime() + 5 + croucher * 15;
-				}
-			}
+			BotCheckCrouch( bs );
 			//if the bot wants to crouch
 			if ( bs->attackcrouch_time > FloatTime() ) {
 				trap_EA_Crouch( bs->client );
@@ -734,23 +780,10 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		//if going for enemy flag
 		if ( bs->ltgtype == LTG_GETFLAG ) {
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "captureflag_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
+			BotCheckTeamMessage( bs, "captureflag_start" );
 			//
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
+			if ( !BotSelectTeamGoal( bs, goal, &ctf_blueflag, &ctf_redflag ) )
+				return qfalse;
 			//if touching the flag
 			if ( trap_BotTouchingGoal( bs->origin, goal ) ) {
 				// make sure the bot knows the flag isn't there anymore
@@ -773,17 +806,8 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		}
 		//if rushing to the base
 		if ( bs->ltgtype == LTG_RUSHBASE && bs->rushbaseaway_time < FloatTime() ) {
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
+			if ( !BotSelectTeamGoal( bs, goal, &ctf_redflag, &ctf_blueflag ) )
+				return qfalse;
 			//if not carrying the flag anymore
 			if ( !BotCTFCarryingFlag( bs ) ) bs->ltgtype = 0;
 			//quit rushing after 2 minutes
@@ -806,23 +830,10 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		//returning flag
 		if ( bs->ltgtype == LTG_RETURNFLAG ) {
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "returnflag_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
+			BotCheckTeamMessage( bs, "returnflag_start" );
 			//
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
+			if ( !BotSelectTeamGoal( bs, goal, &ctf_blueflag, &ctf_redflag ) )
+				return qfalse;
 			//if touching the flag
 			if ( trap_BotTouchingGoal( bs->origin, goal ) ) bs->ltgtype = 0;
 			//stop after 3 minutes
@@ -837,11 +848,7 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 	else if ( gametype == GT_1FCTF ) {
 		if ( bs->ltgtype == LTG_GETFLAG ) {
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "captureflag_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
+			BotCheckTeamMessage( bs, "captureflag_start" );
 			memcpy( goal, &ctf_neutralflag, sizeof( bot_goal_t ) );
 			//if touching the flag
 			if ( trap_BotTouchingGoal( bs->origin, goal ) ) {
@@ -855,17 +862,8 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		}
 		//if rushing to the base
 		if ( bs->ltgtype == LTG_RUSHBASE ) {
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
+			if ( !BotSelectTeamGoal( bs, goal, &ctf_blueflag, &ctf_redflag ) )
+				return qfalse;
 			//if not carrying the flag anymore
 			if ( !Bot1FCTFCarryingFlag( bs ) ) {
 				bs->ltgtype = 0;
@@ -884,41 +882,12 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		//attack the enemy base
 		if ( bs->ltgtype == LTG_ATTACKENEMYBASE &&
 		     bs->attackaway_time < FloatTime() ) {
-			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "attackenemybase_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &ctf_blueflag, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &ctf_redflag, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
-			//quit rushing after 2 minutes
-			if ( bs->teamgoal_time < FloatTime() ) {
-				bs->ltgtype = 0;
-			}
-			//if touching the base flag the bot should loose the enemy flag
-			if ( trap_BotTouchingGoal( bs->origin, goal ) ) {
-				bs->attackaway_time = FloatTime() + 2 + 5 * random();
-			}
-			return qtrue;
+			return BotAttackEnemyBaseGoal( bs, goal, &ctf_blueflag, &ctf_redflag );
 		}
 		//returning flag
 		if ( bs->ltgtype == LTG_RETURNFLAG ) {
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "returnflag_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
+			BotCheckTeamMessage( bs, "returnflag_start" );
 			//
 			if ( bs->teamgoal_time < FloatTime() ) {
 				bs->ltgtype = 0;
@@ -931,22 +900,9 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		     bs->attackaway_time < FloatTime() ) {
 
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "attackenemybase_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &blueobelisk, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &redobelisk, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
+			BotCheckTeamMessage( bs, "attackenemybase_start" );
+			if ( !BotSelectTeamGoal( bs, goal, &blueobelisk, &redobelisk ) )
+				return qfalse;
 			//if the bot no longer wants to attack the obelisk
 			if ( BotFeelingBad( bs ) > 50 ) {
 				return BotGetItemLongTermGoal( bs, tfl, goal );
@@ -971,16 +927,9 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 	} else if ( gametype == GT_HARVESTER ) {
 		//if rushing to the base
 		if ( bs->ltgtype == LTG_RUSHBASE ) {
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &blueobelisk, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &redobelisk, sizeof( bot_goal_t ) );
-					break;
-				default:
-					BotGoHarvest( bs );
-					return qfalse;
+			if ( !BotSelectTeamGoal( bs, goal, &blueobelisk, &redobelisk ) ) {
+				BotGoHarvest( bs );
+				return qfalse;
 			}
 			//if not carrying any cubes
 			if ( !BotHarvesterCarryingCubes( bs ) ) {
@@ -1003,42 +952,13 @@ static int BotGetLongTermGoal( bot_state_t *bs, int tfl, int retreat, bot_goal_t
 		//attack the enemy base
 		if ( bs->ltgtype == LTG_ATTACKENEMYBASE &&
 		     bs->attackaway_time < FloatTime() ) {
-			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "attackenemybase_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					memcpy( goal, &blueobelisk, sizeof( bot_goal_t ) );
-					break;
-				case TEAM_BLUE:
-					memcpy( goal, &redobelisk, sizeof( bot_goal_t ) );
-					break;
-				default:
-					bs->ltgtype = 0;
-					return qfalse;
-			}
-			//quit rushing after 2 minutes
-			if ( bs->teamgoal_time < FloatTime() ) {
-				bs->ltgtype = 0;
-			}
-			//if touching the base flag the bot should loose the enemy flag
-			if ( trap_BotTouchingGoal( bs->origin, goal ) ) {
-				bs->attackaway_time = FloatTime() + 2 + 5 * random();
-			}
-			return qtrue;
+			return BotAttackEnemyBaseGoal( bs, goal, &blueobelisk, &redobelisk );
 		}
 		//harvest cubes
 		if ( bs->ltgtype == LTG_HARVEST &&
 		     bs->harvestaway_time < FloatTime() ) {
 			//check for bot typing status message
-			if ( bs->teammessage_time && bs->teammessage_time < FloatTime() ) {
-				BotAI_BotInitialChat( bs, "harvest_start", NULL );
-				trap_BotEnterChat( bs->cs, 0, CHAT_TEAM );
-				bs->teammessage_time = 0;
-			}
+			BotCheckTeamMessage( bs, "harvest_start" );
 			memcpy( goal, &neutralobelisk, sizeof( bot_goal_t ) );
 			//
 			if ( bs->teamgoal_time < FloatTime() ) {
