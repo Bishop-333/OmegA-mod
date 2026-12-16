@@ -506,56 +506,176 @@ static void BotRefuseOrder( bot_state_t *bs ) {
 
 /*
 ==================
+BotRushBase
+==================
+*/
+static void BotRushBase( bot_state_t *bs ) {
+	//if not already rushing to the base
+	if ( bs->ltgtype != LTG_RUSHBASE ) {
+		BotRefuseOrder( bs );
+		bs->ltgtype = LTG_RUSHBASE;
+		bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
+		bs->rushbaseaway_time = 0;
+		bs->decisionmaker = bs->client;
+		bs->ordered = qfalse;
+		//get an alternative route goal towards the enemy base
+		BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
+		//
+		BotSetTeamStatus( bs );
+	}
+}
+
+/*
+==================
+BotAccompanyFlagCarrier
+==================
+*/
+static void BotAccompanyFlagCarrier( bot_state_t *bs, int c ) {
+	BotRefuseOrder( bs );
+	//follow the flag carrier
+	bs->decisionmaker = bs->client;
+	bs->ordered = qfalse;
+	//the team mate
+	bs->teammate = c;
+	//last time the team mate was visible
+	bs->teammatevisible_time = FloatTime();
+	//no message
+	bs->teammessage_time = 0;
+	//no arrive message
+	bs->arrive_time = 1;
+	//get the team goal time
+	bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
+	bs->ltgtype = LTG_TEAMACCOMPANY;
+	bs->formation_dist = 128;
+	BotSetTeamStatus( bs );
+	bs->owndecision_time = FloatTime() + 5;
+}
+
+/*
+==================
+BotIsTeamGoal
+==================
+*/
+static qboolean BotIsTeamGoal( int ltgtype ) {
+	switch ( ltgtype ) {
+		case LTG_TEAMHELP:
+		case LTG_TEAMACCOMPANY:
+		case LTG_DEFENDKEYAREA:
+		case LTG_GETFLAG:
+		case LTG_CAMPORDER:
+		case LTG_PATROL:
+		case LTG_GETITEM:
+		case LTG_MAKELOVE_UNDER:
+		case LTG_MAKELOVE_ONTOP:
+			return qtrue;
+		default:
+			return qfalse;
+	}
+}
+
+/*
+==================
+BotGetTeamTaskThresholds
+==================
+*/
+static void BotGetTeamTaskThresholds( const bot_state_t *bs, float *l1, float *l2 ) {
+	if ( bs->teamtaskpreference & ( TEAMTP_ATTACKER | TEAMTP_DEFENDER ) ) {
+		if ( bs->teamtaskpreference & TEAMTP_ATTACKER ) {
+			*l1 = 0.7f;
+		} else {
+			*l1 = 0.2f;
+		}
+		*l2 = 0.9f;
+	} else {
+		*l1 = 0.4f;
+		*l2 = 0.7f;
+	}
+}
+
+/*
+==================
+BotDefendBase
+==================
+*/
+static void BotDefendBase( bot_state_t *bs, const bot_goal_t *redgoal, const bot_goal_t *bluegoal ) {
+	bs->decisionmaker = bs->client;
+	bs->ordered = qfalse;
+	//
+	if ( BotTeam( bs ) == TEAM_RED )
+		memcpy( &bs->teamgoal, redgoal, sizeof( bot_goal_t ) );
+	else
+		memcpy( &bs->teamgoal, bluegoal, sizeof( bot_goal_t ) );
+	//set the ltg type
+	bs->ltgtype = LTG_DEFENDKEYAREA;
+	//set the time the bot stops defending the base
+	bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
+	bs->defendaway_time = 0;
+	BotSetTeamStatus( bs );
+}
+
+/*
+==================
+BotCTFRushBase
+==================
+*/
+static void BotCTFRushBase( bot_state_t *bs ) {
+	int flagstatus;
+	vec3_t dir;
+
+	//if not already rushing to the base
+	if ( bs->ltgtype != LTG_RUSHBASE ) {
+		BotRefuseOrder( bs );
+		bs->ltgtype = LTG_RUSHBASE;
+		bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
+		bs->rushbaseaway_time = 0;
+		bs->decisionmaker = bs->client;
+		bs->ordered = qfalse;
+		//
+		switch ( BotTeam( bs ) ) {
+			case TEAM_RED:
+				VectorSubtract( bs->origin, ctf_blueflag.origin, dir );
+				break;
+			case TEAM_BLUE:
+				VectorSubtract( bs->origin, ctf_redflag.origin, dir );
+				break;
+			default:
+				VectorSet( dir, 999, 999, 999 );
+				break;
+		}
+		// if the bot picked up the flag very close to the enemy base
+		if ( VectorLengthSquared( dir ) < Square( 128 ) ) {
+			// get an alternative route goal through the enemy base
+			BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
+		} else {
+			// don't use any alt route goal, just get the hell out of the base
+			bs->altroutegoal.areanum = 0;
+		}
+		BotSetUserInfo( bs, "teamtask", va( "%d", TEAMTASK_OFFENSE ) );
+	} else if ( bs->rushbaseaway_time > FloatTime() ) {
+		if ( BotTeam( bs ) == TEAM_RED )
+			flagstatus = bs->redflagstatus;
+		else
+			flagstatus = bs->blueflagstatus;
+		//if the flag is back
+		if ( flagstatus == 0 ) {
+			bs->rushbaseaway_time = 0;
+		}
+	}
+}
+
+/*
+==================
 BotCTFSeekGoals
 ==================
 */
 void BotCTFSeekGoals( bot_state_t *bs ) {
 	float rnd, l1, l2;
 	int flagstatus, c;
-	vec3_t dir;
 	aas_entityinfo_t entinfo;
 
 	//when carrying a flag in ctf the bot should rush to the base
 	if ( BotCTFCarryingFlag( bs ) ) {
-		//if not already rushing to the base
-		if ( bs->ltgtype != LTG_RUSHBASE ) {
-			BotRefuseOrder( bs );
-			bs->ltgtype = LTG_RUSHBASE;
-			bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
-			bs->rushbaseaway_time = 0;
-			bs->decisionmaker = bs->client;
-			bs->ordered = qfalse;
-			//
-			switch ( BotTeam( bs ) ) {
-				case TEAM_RED:
-					VectorSubtract( bs->origin, ctf_blueflag.origin, dir );
-					break;
-				case TEAM_BLUE:
-					VectorSubtract( bs->origin, ctf_redflag.origin, dir );
-					break;
-				default:
-					VectorSet( dir, 999, 999, 999 );
-					break;
-			}
-			// if the bot picked up the flag very close to the enemy base
-			if ( VectorLengthSquared( dir ) < Square( 128 ) ) {
-				// get an alternative route goal through the enemy base
-				BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
-			} else {
-				// don't use any alt route goal, just get the hell out of the base
-				bs->altroutegoal.areanum = 0;
-			}
-			BotSetUserInfo( bs, "teamtask", va( "%d", TEAMTASK_OFFENSE ) );
-		} else if ( bs->rushbaseaway_time > FloatTime() ) {
-			if ( BotTeam( bs ) == TEAM_RED )
-				flagstatus = bs->redflagstatus;
-			else
-				flagstatus = bs->blueflagstatus;
-			//if the flag is back
-			if ( flagstatus == 0 ) {
-				bs->rushbaseaway_time = 0;
-			}
-		}
+		BotCTFRushBase( bs );
 		return;
 	}
 	// if the bot decided to follow someone
@@ -584,25 +704,7 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 				if ( c >= 0 &&
 				     // and not already following the team mate flag carrier
 				     ( bs->ltgtype != LTG_TEAMACCOMPANY || bs->teammate != c ) ) {
-					//
-					BotRefuseOrder( bs );
-					//follow the flag carrier
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//the team mate
-					bs->teammate = c;
-					//last time the team mate was visible
-					bs->teammatevisible_time = FloatTime();
-					//no message
-					bs->teammessage_time = 0;
-					//no arrive message
-					bs->arrive_time = 1;
-					//get the team goal time
-					bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
-					bs->ltgtype = LTG_TEAMACCOMPANY;
-					bs->formation_dist = 128;
-					BotSetTeamStatus( bs );
-					bs->owndecision_time = FloatTime() + 5;
+					BotAccompanyFlagCarrier( bs, c );
 				}
 			}
 		}
@@ -659,25 +761,7 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 				c = BotTeamFlagCarrierVisible( bs );
 				// if there is a visible team mate flag carrier
 				if ( c >= 0 ) {
-					BotRefuseOrder( bs );
-					//follow the flag carrier
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//the team mate
-					bs->teammate = c;
-					//last time the team mate was visible
-					bs->teammatevisible_time = FloatTime();
-					//no message
-					bs->teammessage_time = 0;
-					//no arrive message
-					bs->arrive_time = 1;
-					//get the team goal time
-					bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
-					bs->ltgtype = LTG_TEAMACCOMPANY;
-					bs->formation_dist = 128;
-					//
-					BotSetTeamStatus( bs );
-					bs->owndecision_time = FloatTime() + 5;
+					BotAccompanyFlagCarrier( bs, c );
 				} else {
 					BotRefuseOrder( bs );
 					bs->decisionmaker = bs->client;
@@ -711,17 +795,7 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 		bs->ltgtype = 0;
 	}
 	//if already a CTF or team goal
-	if ( bs->ltgtype == LTG_TEAMHELP ||
-	     bs->ltgtype == LTG_TEAMACCOMPANY ||
-	     bs->ltgtype == LTG_DEFENDKEYAREA ||
-	     bs->ltgtype == LTG_GETFLAG ||
-	     bs->ltgtype == LTG_RUSHBASE ||
-	     bs->ltgtype == LTG_RETURNFLAG ||
-	     bs->ltgtype == LTG_CAMPORDER ||
-	     bs->ltgtype == LTG_PATROL ||
-	     bs->ltgtype == LTG_GETITEM ||
-	     bs->ltgtype == LTG_MAKELOVE_UNDER ||
-	     bs->ltgtype == LTG_MAKELOVE_ONTOP ) {
+	if ( BotIsTeamGoal( bs->ltgtype ) || bs->ltgtype == LTG_RUSHBASE || bs->ltgtype == LTG_RETURNFLAG ) {
 		return;
 	}
 	//
@@ -740,17 +814,7 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 	//set the time to send a message to the team mates
 	bs->teammessage_time = FloatTime() + 2 * random();
 	//
-	if ( bs->teamtaskpreference & ( TEAMTP_ATTACKER | TEAMTP_DEFENDER ) ) {
-		if ( bs->teamtaskpreference & TEAMTP_ATTACKER ) {
-			l1 = 0.7f;
-		} else {
-			l1 = 0.2f;
-		}
-		l2 = 0.9f;
-	} else {
-		l1 = 0.4f;
-		l2 = 0.7f;
-	}
+	BotGetTeamTaskThresholds( bs, &l1, &l2 );
 	//get the flag or defend the base
 	rnd = random();
 	if ( rnd < l1 && ctf_redflag.areanum && ctf_blueflag.areanum ) {
@@ -763,19 +827,7 @@ void BotCTFSeekGoals( bot_state_t *bs ) {
 		BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
 		BotSetTeamStatus( bs );
 	} else if ( rnd < l2 && ctf_redflag.areanum && ctf_blueflag.areanum ) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		//
-		if ( BotTeam( bs ) == TEAM_RED )
-			memcpy( &bs->teamgoal, &ctf_redflag, sizeof( bot_goal_t ) );
-		else
-			memcpy( &bs->teamgoal, &ctf_blueflag, sizeof( bot_goal_t ) );
-		//set the ltg type
-		bs->ltgtype = LTG_DEFENDKEYAREA;
-		//set the time the bot stops defending the base
-		bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-		bs->defendaway_time = 0;
-		BotSetTeamStatus( bs );
+		BotDefendBase( bs, &ctf_redflag, &ctf_blueflag );
 	} else {
 		bs->ltgtype = 0;
 		//set the time the bot will stop roaming
@@ -855,19 +907,7 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 
 	//when carrying a flag in ctf the bot should rush to the base
 	if ( Bot1FCTFCarryingFlag( bs ) ) {
-		//if not already rushing to the base
-		if ( bs->ltgtype != LTG_RUSHBASE ) {
-			BotRefuseOrder( bs );
-			bs->ltgtype = LTG_RUSHBASE;
-			bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
-			bs->rushbaseaway_time = 0;
-			bs->decisionmaker = bs->client;
-			bs->ordered = qfalse;
-			//get an alternative route goal towards the enemy base
-			BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
-			//
-			BotSetTeamStatus( bs );
-		}
+		BotRushBase( bs );
 		return;
 	}
 	// if the bot decided to follow someone
@@ -886,39 +926,12 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 				//if there is a visible team mate flag carrier
 				c = BotTeamFlagCarrierVisible( bs );
 				if ( c >= 0 ) {
-					BotRefuseOrder( bs );
-					//follow the flag carrier
-					bs->decisionmaker = bs->client;
-					bs->ordered = qfalse;
-					//the team mate
-					bs->teammate = c;
-					//last time the team mate was visible
-					bs->teammatevisible_time = FloatTime();
-					//no message
-					bs->teammessage_time = 0;
-					//no arrive message
-					bs->arrive_time = 1;
-					//get the team goal time
-					bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
-					bs->ltgtype = LTG_TEAMACCOMPANY;
-					bs->formation_dist = 128;
-					BotSetTeamStatus( bs );
-					bs->owndecision_time = FloatTime() + 5;
+					BotAccompanyFlagCarrier( bs, c );
 					return;
 				}
 			}
 			//if already a CTF or team goal
-			if ( bs->ltgtype == LTG_TEAMHELP ||
-			     bs->ltgtype == LTG_TEAMACCOMPANY ||
-			     bs->ltgtype == LTG_DEFENDKEYAREA ||
-			     bs->ltgtype == LTG_GETFLAG ||
-			     bs->ltgtype == LTG_RUSHBASE ||
-			     bs->ltgtype == LTG_CAMPORDER ||
-			     bs->ltgtype == LTG_PATROL ||
-			     bs->ltgtype == LTG_ATTACKENEMYBASE ||
-			     bs->ltgtype == LTG_GETITEM ||
-			     bs->ltgtype == LTG_MAKELOVE_UNDER ||
-			     bs->ltgtype == LTG_MAKELOVE_ONTOP ) {
+			if ( BotIsTeamGoal( bs->ltgtype ) || bs->ltgtype == LTG_RUSHBASE || bs->ltgtype == LTG_ATTACKENEMYBASE ) {
 				return;
 			}
 			//if not already attacking the enemy base
@@ -959,19 +972,7 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 			// if not already defending the base
 			if ( bs->ltgtype != LTG_DEFENDKEYAREA ) {
 				BotRefuseOrder( bs );
-				bs->decisionmaker = bs->client;
-				bs->ordered = qfalse;
-				//
-				if ( BotTeam( bs ) == TEAM_RED )
-					memcpy( &bs->teamgoal, &ctf_redflag, sizeof( bot_goal_t ) );
-				else
-					memcpy( &bs->teamgoal, &ctf_blueflag, sizeof( bot_goal_t ) );
-				//set the ltg type
-				bs->ltgtype = LTG_DEFENDKEYAREA;
-				//set the time the bot stops defending the base
-				bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-				bs->defendaway_time = 0;
-				BotSetTeamStatus( bs );
+				BotDefendBase( bs, &ctf_redflag, &ctf_blueflag );
 				bs->owndecision_time = FloatTime() + 5;
 			}
 		}
@@ -990,18 +991,7 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 		bs->ltgtype = 0;
 	}
 	//if already a CTF or team goal
-	if ( bs->ltgtype == LTG_TEAMHELP ||
-	     bs->ltgtype == LTG_TEAMACCOMPANY ||
-	     bs->ltgtype == LTG_DEFENDKEYAREA ||
-	     bs->ltgtype == LTG_GETFLAG ||
-	     bs->ltgtype == LTG_RUSHBASE ||
-	     bs->ltgtype == LTG_RETURNFLAG ||
-	     bs->ltgtype == LTG_CAMPORDER ||
-	     bs->ltgtype == LTG_PATROL ||
-	     bs->ltgtype == LTG_ATTACKENEMYBASE ||
-	     bs->ltgtype == LTG_GETITEM ||
-	     bs->ltgtype == LTG_MAKELOVE_UNDER ||
-	     bs->ltgtype == LTG_MAKELOVE_ONTOP ) {
+	if ( BotIsTeamGoal( bs->ltgtype ) || bs->ltgtype == LTG_RUSHBASE || bs->ltgtype == LTG_RETURNFLAG || bs->ltgtype == LTG_ATTACKENEMYBASE ) {
 		return;
 	}
 	//
@@ -1020,17 +1010,7 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 	//set the time to send a message to the team mates
 	bs->teammessage_time = FloatTime() + 2 * random();
 	//
-	if ( bs->teamtaskpreference & ( TEAMTP_ATTACKER | TEAMTP_DEFENDER ) ) {
-		if ( bs->teamtaskpreference & TEAMTP_ATTACKER ) {
-			l1 = 0.7f;
-		} else {
-			l1 = 0.2f;
-		}
-		l2 = 0.9f;
-	} else {
-		l1 = 0.4f;
-		l2 = 0.7f;
-	}
+	BotGetTeamTaskThresholds( bs, &l1, &l2 );
 	//get the flag or defend the base
 	rnd = random();
 	if ( rnd < l1 && ctf_neutralflag.areanum ) {
@@ -1041,19 +1021,7 @@ void Bot1FCTFSeekGoals( bot_state_t *bs ) {
 		bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
 		BotSetTeamStatus( bs );
 	} else if ( rnd < l2 && ctf_redflag.areanum && ctf_blueflag.areanum ) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		//
-		if ( BotTeam( bs ) == TEAM_RED )
-			memcpy( &bs->teamgoal, &ctf_redflag, sizeof( bot_goal_t ) );
-		else
-			memcpy( &bs->teamgoal, &ctf_blueflag, sizeof( bot_goal_t ) );
-		//set the ltg type
-		bs->ltgtype = LTG_DEFENDKEYAREA;
-		//set the time the bot stops defending the base
-		bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-		bs->defendaway_time = 0;
-		BotSetTeamStatus( bs );
+		BotDefendBase( bs, &ctf_redflag, &ctf_blueflag );
 	} else {
 		bs->ltgtype = 0;
 		//set the time the bot will stop roaming
@@ -1074,18 +1042,7 @@ Bot1FCTFRetreatGoals
 void Bot1FCTFRetreatGoals( bot_state_t *bs ) {
 	//when carrying a flag in ctf the bot should rush to the enemy base
 	if ( Bot1FCTFCarryingFlag( bs ) ) {
-		//if not already rushing to the base
-		if ( bs->ltgtype != LTG_RUSHBASE ) {
-			BotRefuseOrder( bs );
-			bs->ltgtype = LTG_RUSHBASE;
-			bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
-			bs->rushbaseaway_time = 0;
-			bs->decisionmaker = bs->client;
-			bs->ordered = qfalse;
-			//get an alternative route goal towards the enemy base
-			BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
-			BotSetTeamStatus( bs );
-		}
+		BotRushBase( bs );
 	}
 }
 
@@ -1106,18 +1063,7 @@ void BotObeliskSeekGoals( bot_state_t *bs ) {
 		bs->teamgoal_time += 60;
 	}
 	//if already a team goal
-	if ( bs->ltgtype == LTG_TEAMHELP ||
-	     bs->ltgtype == LTG_TEAMACCOMPANY ||
-	     bs->ltgtype == LTG_DEFENDKEYAREA ||
-	     bs->ltgtype == LTG_GETFLAG ||
-	     bs->ltgtype == LTG_RUSHBASE ||
-	     bs->ltgtype == LTG_RETURNFLAG ||
-	     bs->ltgtype == LTG_CAMPORDER ||
-	     bs->ltgtype == LTG_PATROL ||
-	     bs->ltgtype == LTG_ATTACKENEMYBASE ||
-	     bs->ltgtype == LTG_GETITEM ||
-	     bs->ltgtype == LTG_MAKELOVE_UNDER ||
-	     bs->ltgtype == LTG_MAKELOVE_ONTOP ) {
+	if ( BotIsTeamGoal( bs->ltgtype ) || bs->ltgtype == LTG_RUSHBASE || bs->ltgtype == LTG_RETURNFLAG || bs->ltgtype == LTG_ATTACKENEMYBASE ) {
 		return;
 	}
 	//
@@ -1132,17 +1078,7 @@ void BotObeliskSeekGoals( bot_state_t *bs ) {
 	//set the time to send a message to the team mates
 	bs->teammessage_time = FloatTime() + 2 * random();
 	//
-	if ( bs->teamtaskpreference & ( TEAMTP_ATTACKER | TEAMTP_DEFENDER ) ) {
-		if ( bs->teamtaskpreference & TEAMTP_ATTACKER ) {
-			l1 = 0.7f;
-		} else {
-			l1 = 0.2f;
-		}
-		l2 = 0.9f;
-	} else {
-		l1 = 0.4f;
-		l2 = 0.7f;
-	}
+	BotGetTeamTaskThresholds( bs, &l1, &l2 );
 	//get the flag or defend the base
 	rnd = random();
 	if ( rnd < l1 && redobelisk.areanum && blueobelisk.areanum ) {
@@ -1161,19 +1097,7 @@ void BotObeliskSeekGoals( bot_state_t *bs ) {
 		BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
 		BotSetTeamStatus( bs );
 	} else if ( rnd < l2 && redobelisk.areanum && blueobelisk.areanum ) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		//
-		if ( BotTeam( bs ) == TEAM_RED )
-			memcpy( &bs->teamgoal, &redobelisk, sizeof( bot_goal_t ) );
-		else
-			memcpy( &bs->teamgoal, &blueobelisk, sizeof( bot_goal_t ) );
-		//set the ltg type
-		bs->ltgtype = LTG_DEFENDKEYAREA;
-		//set the time the bot stops defending the base
-		bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-		bs->defendaway_time = 0;
-		BotSetTeamStatus( bs );
+		BotDefendBase( bs, &redobelisk, &blueobelisk );
 	} else {
 		bs->ltgtype = 0;
 		//set the time the bot will stop roaming
@@ -1222,19 +1146,7 @@ void BotHarvesterSeekGoals( bot_state_t *bs ) {
 
 	//when carrying cubes in harvester the bot should rush to the base
 	if ( BotHarvesterCarryingCubes( bs ) ) {
-		//if not already rushing to the base
-		if ( bs->ltgtype != LTG_RUSHBASE ) {
-			BotRefuseOrder( bs );
-			bs->ltgtype = LTG_RUSHBASE;
-			bs->teamgoal_time = FloatTime() + CTF_RUSHBASE_TIME;
-			bs->rushbaseaway_time = 0;
-			bs->decisionmaker = bs->client;
-			bs->ordered = qfalse;
-			//get an alternative route goal towards the enemy base
-			BotGetAlternateRouteGoal( bs, BotOppositeTeam( bs ) );
-			//
-			BotSetTeamStatus( bs );
-		}
+		BotRushBase( bs );
 		return;
 	}
 	// don't just do something wait for the bot team leader to give orders
@@ -1254,17 +1166,7 @@ void BotHarvesterSeekGoals( bot_state_t *bs ) {
 		bs->teamgoal_time += 60;
 	}
 	//if not yet doing something
-	if ( bs->ltgtype == LTG_TEAMHELP ||
-	     bs->ltgtype == LTG_TEAMACCOMPANY ||
-	     bs->ltgtype == LTG_DEFENDKEYAREA ||
-	     bs->ltgtype == LTG_GETFLAG ||
-	     bs->ltgtype == LTG_CAMPORDER ||
-	     bs->ltgtype == LTG_PATROL ||
-	     bs->ltgtype == LTG_ATTACKENEMYBASE ||
-	     bs->ltgtype == LTG_HARVEST ||
-	     bs->ltgtype == LTG_GETITEM ||
-	     bs->ltgtype == LTG_MAKELOVE_UNDER ||
-	     bs->ltgtype == LTG_MAKELOVE_ONTOP ) {
+	if ( BotIsTeamGoal( bs->ltgtype ) || bs->ltgtype == LTG_ATTACKENEMYBASE || bs->ltgtype == LTG_HARVEST ) {
 		return;
 	}
 	//
@@ -1307,17 +1209,7 @@ void BotHarvesterSeekGoals( bot_state_t *bs ) {
 		}
 	}
 	//
-	if ( bs->teamtaskpreference & ( TEAMTP_ATTACKER | TEAMTP_DEFENDER ) ) {
-		if ( bs->teamtaskpreference & TEAMTP_ATTACKER ) {
-			l1 = 0.7f;
-		} else {
-			l1 = 0.2f;
-		}
-		l2 = 0.9f;
-	} else {
-		l1 = 0.4f;
-		l2 = 0.7f;
-	}
+	BotGetTeamTaskThresholds( bs, &l1, &l2 );
 	//
 	rnd = random();
 	if ( rnd < l1 && redobelisk.areanum && blueobelisk.areanum ) {
@@ -1325,19 +1217,7 @@ void BotHarvesterSeekGoals( bot_state_t *bs ) {
 		bs->ordered = qfalse;
 		BotGoHarvest( bs );
 	} else if ( rnd < l2 && redobelisk.areanum && blueobelisk.areanum ) {
-		bs->decisionmaker = bs->client;
-		bs->ordered = qfalse;
-		//
-		if ( BotTeam( bs ) == TEAM_RED )
-			memcpy( &bs->teamgoal, &redobelisk, sizeof( bot_goal_t ) );
-		else
-			memcpy( &bs->teamgoal, &blueobelisk, sizeof( bot_goal_t ) );
-		//set the ltg type
-		bs->ltgtype = LTG_DEFENDKEYAREA;
-		//set the time the bot stops defending the base
-		bs->teamgoal_time = FloatTime() + TEAM_DEFENDKEYAREA_TIME;
-		bs->defendaway_time = 0;
-		BotSetTeamStatus( bs );
+		BotDefendBase( bs, &redobelisk, &blueobelisk );
 	} else {
 		bs->ltgtype = 0;
 		//set the time the bot will stop roaming
@@ -1858,6 +1738,27 @@ void BotUpdateBattleInventory( bot_state_t *bs, int enemy ) {
 
 /*
 ==================
+BotGoalVisible
+==================
+*/
+static qboolean BotGoalVisible( bot_state_t *bs, const bot_goal_t *goal, float range ) {
+	vec3_t dir, target;
+	bsp_trace_t trace;
+
+	VectorCopy( goal->origin, target );
+	target[2] += 1;
+	VectorSubtract( bs->origin, target, dir );
+	if ( VectorLengthSquared( dir ) < Square( range ) ) {
+		BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
+		if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+==================
 BotUseKamikaze
 ==================
 */
@@ -1865,9 +1766,8 @@ BotUseKamikaze
 static void BotUseKamikaze( bot_state_t *bs ) {
 	int c, teammates, enemies;
 	aas_entityinfo_t entinfo;
-	vec3_t dir, target;
+	vec3_t dir;
 	bot_goal_t *goal;
-	bsp_trace_t trace;
 
 	//if the bot has no kamikaze
 	if ( bs->inventory[INVENTORY_KAMIKAZE] <= 0 )
@@ -1875,29 +1775,9 @@ static void BotUseKamikaze( bot_state_t *bs ) {
 	if ( bs->kamikaze_time > FloatTime() )
 		return;
 	bs->kamikaze_time = FloatTime() + 0.2f;
-	if ( gametype == GT_CTF || gametype == GT_CTF_ELIMINATION ) {
+	if ( gametype == GT_CTF || gametype == GT_CTF_ELIMINATION || gametype == GT_1FCTF ) {
 		//never use kamikaze if the team flag carrier is visible
-		if ( BotCTFCarryingFlag( bs ) )
-			return;
-		c = BotTeamFlagCarrierVisible( bs );
-		if ( c >= 0 ) {
-			BotEntityInfo( c, &entinfo );
-			VectorSubtract( entinfo.origin, bs->origin, dir );
-			if ( VectorLengthSquared( dir ) < Square( KAMIKAZE_DIST ) )
-				return;
-		}
-		c = BotEnemyFlagCarrierVisible( bs );
-		if ( c >= 0 ) {
-			BotEntityInfo( c, &entinfo );
-			VectorSubtract( entinfo.origin, bs->origin, dir );
-			if ( VectorLengthSquared( dir ) < Square( KAMIKAZE_DIST ) ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
-		}
-	} else if ( gametype == GT_1FCTF ) {
-		//never use kamikaze if the team flag carrier is visible
-		if ( Bot1FCTFCarryingFlag( bs ) )
+		if ( BotCTFCarryingFlag( bs ) || Bot1FCTFCarryingFlag( bs ) )
 			return;
 		c = BotTeamFlagCarrierVisible( bs );
 		if ( c >= 0 ) {
@@ -1925,15 +1805,9 @@ static void BotUseKamikaze( bot_state_t *bs ) {
 				break;
 		}
 		//if the obelisk is visible
-		VectorCopy( goal->origin, target );
-		target[2] += 1;
-		VectorSubtract( bs->origin, target, dir );
-		if ( VectorLengthSquared( dir ) < Square( KAMIKAZE_DIST * 0.9f ) ) {
-			BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
-			if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
+		if ( BotGoalVisible( bs, goal, KAMIKAZE_DIST * 0.9f ) ) {
+			trap_EA_Use( bs->client );
+			return;
 		}
 	} else if ( gametype == GT_HARVESTER ) {
 		//
@@ -1973,9 +1847,7 @@ BotUseInvulnerability
 */
 static void BotUseInvulnerability( bot_state_t *bs ) {
 	int c;
-	vec3_t dir, target;
 	bot_goal_t *goal;
-	bsp_trace_t trace;
 
 	//if the bot has no invulnerability
 	if ( bs->inventory[INVENTORY_INVULNERABILITY] <= 0 )
@@ -1983,9 +1855,9 @@ static void BotUseInvulnerability( bot_state_t *bs ) {
 	if ( bs->invulnerability_time > FloatTime() )
 		return;
 	bs->invulnerability_time = FloatTime() + 0.2f;
-	if ( gametype == GT_CTF || gametype == GT_CTF_ELIMINATION ) {
+	if ( gametype == GT_CTF || gametype == GT_CTF_ELIMINATION || gametype == GT_1FCTF ) {
 		//never use kamikaze if the team flag carrier is visible
-		if ( BotCTFCarryingFlag( bs ) )
+		if ( BotCTFCarryingFlag( bs ) || Bot1FCTFCarryingFlag( bs ) )
 			return;
 		c = BotEnemyFlagCarrierVisible( bs );
 		if ( c >= 0 )
@@ -2000,42 +1872,9 @@ static void BotUseInvulnerability( bot_state_t *bs ) {
 				break;
 		}
 		//if the obelisk is visible
-		VectorCopy( goal->origin, target );
-		target[2] += 1;
-		VectorSubtract( bs->origin, target, dir );
-		if ( VectorLengthSquared( dir ) < Square( 200 ) ) {
-			BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
-			if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
-		}
-	} else if ( gametype == GT_1FCTF ) {
-		//never use kamikaze if the team flag carrier is visible
-		if ( Bot1FCTFCarryingFlag( bs ) )
+		if ( BotGoalVisible( bs, goal, 200 ) ) {
+			trap_EA_Use( bs->client );
 			return;
-		c = BotEnemyFlagCarrierVisible( bs );
-		if ( c >= 0 )
-			return;
-		//if near enemy flag and the flag is visible
-		switch ( BotTeam( bs ) ) {
-			case TEAM_RED:
-				goal = &ctf_blueflag;
-				break;
-			default:
-				goal = &ctf_redflag;
-				break;
-		}
-		//if the obelisk is visible
-		VectorCopy( goal->origin, target );
-		target[2] += 1;
-		VectorSubtract( bs->origin, target, dir );
-		if ( VectorLengthSquared( dir ) < Square( 200 ) ) {
-			BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
-			if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
 		}
 	} else if ( gametype == GT_OBELISK ) {
 		switch ( BotTeam( bs ) ) {
@@ -2047,15 +1886,9 @@ static void BotUseInvulnerability( bot_state_t *bs ) {
 				break;
 		}
 		//if the obelisk is visible
-		VectorCopy( goal->origin, target );
-		target[2] += 1;
-		VectorSubtract( bs->origin, target, dir );
-		if ( VectorLengthSquared( dir ) < Square( 300 ) ) {
-			BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
-			if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
+		if ( BotGoalVisible( bs, goal, 300 ) ) {
+			trap_EA_Use( bs->client );
+			return;
 		}
 	} else if ( gametype == GT_HARVESTER ) {
 		//
@@ -2074,15 +1907,9 @@ static void BotUseInvulnerability( bot_state_t *bs ) {
 				break;
 		}
 		//if the obelisk is visible
-		VectorCopy( goal->origin, target );
-		target[2] += 1;
-		VectorSubtract( bs->origin, target, dir );
-		if ( VectorLengthSquared( dir ) < Square( 200 ) ) {
-			BotAI_Trace( &trace, bs->eye, NULL, NULL, target, bs->client, CONTENTS_SOLID );
-			if ( trace.fraction >= 1 || trace.ent == goal->entitynum ) {
-				trap_EA_Use( bs->client );
-				return;
-			}
+		if ( BotGoalVisible( bs, goal, 200 ) ) {
+			trap_EA_Use( bs->client );
+			return;
 		}
 	}
 }
@@ -3140,10 +2967,10 @@ int BotFindEnemy( bot_state_t *bs, int curenemy ) {
 
 /*
 ==================
-BotTeamFlagCarrierVisible
+BotFindCarrier
 ==================
 */
-int BotTeamFlagCarrierVisible( bot_state_t *bs ) {
+static int BotFindCarrier( bot_state_t *bs, qboolean cubes, qboolean sameteam, qboolean visible ) {
 	int i;
 	float vis;
 	aas_entityinfo_t entinfo;
@@ -3156,20 +2983,40 @@ int BotTeamFlagCarrierVisible( bot_state_t *bs ) {
 		//if this player is active
 		if ( !entinfo.valid )
 			continue;
-		//if this player is carrying a flag
-		if ( !EntityCarriesFlag( &entinfo ) )
-			continue;
-		//if the flag carrier is not on the same team
-		if ( !BotSameTeam( bs, i ) )
-			continue;
+		//if this player is carrying a flag or cubes
+		if ( cubes ) {
+			if ( !EntityCarriesCubes( &entinfo ) )
+				continue;
+		} else {
+			if ( !EntityCarriesFlag( &entinfo ) )
+				continue;
+		}
+		//if the flag carrier is on the same team
+		if ( sameteam ) {
+			if ( !BotSameTeam( bs, i ) )
+				continue;
+		} else {
+			if ( BotSameTeam( bs, i ) )
+				continue;
+		}
 		//if the flag carrier is not visible
-		vis = BotEntityVisible( bs->entitynum, bs->eye, bs->viewangles, 360, i );
-		if ( vis <= 0 )
-			continue;
-		//
+		if ( visible ) {
+			vis = BotEntityVisible( bs->entitynum, bs->eye, bs->viewangles, 360, i );
+			if ( vis <= 0 )
+				continue;
+		}
 		return i;
 	}
 	return -1;
+}
+
+/*
+==================
+BotTeamFlagCarrierVisible
+==================
+*/
+int BotTeamFlagCarrierVisible( bot_state_t *bs ) {
+	return BotFindCarrier( bs, qfalse, qtrue, qtrue );
 }
 
 /*
@@ -3178,27 +3025,7 @@ BotTeamFlagCarrier
 ==================
 */
 int BotTeamFlagCarrier( bot_state_t *bs ) {
-	int i;
-	aas_entityinfo_t entinfo;
-
-	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( i == bs->client )
-			continue;
-		//
-		BotEntityInfo( i, &entinfo );
-		//if this player is active
-		if ( !entinfo.valid )
-			continue;
-		//if this player is carrying a flag
-		if ( !EntityCarriesFlag( &entinfo ) )
-			continue;
-		//if the flag carrier is not on the same team
-		if ( !BotSameTeam( bs, i ) )
-			continue;
-		//
-		return i;
-	}
-	return -1;
+	return BotFindCarrier( bs, qfalse, qtrue, qfalse );
 }
 
 /*
@@ -3207,32 +3034,7 @@ BotEnemyFlagCarrierVisible
 ==================
 */
 int BotEnemyFlagCarrierVisible( bot_state_t *bs ) {
-	int i;
-	float vis;
-	aas_entityinfo_t entinfo;
-
-	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( i == bs->client )
-			continue;
-		//
-		BotEntityInfo( i, &entinfo );
-		//if this player is active
-		if ( !entinfo.valid )
-			continue;
-		//if this player is carrying a flag
-		if ( !EntityCarriesFlag( &entinfo ) )
-			continue;
-		//if the flag carrier is on the same team
-		if ( BotSameTeam( bs, i ) )
-			continue;
-		//if the flag carrier is not visible
-		vis = BotEntityVisible( bs->entitynum, bs->eye, bs->viewangles, 360, i );
-		if ( vis <= 0 )
-			continue;
-		//
-		return i;
-	}
-	return -1;
+	return BotFindCarrier( bs, qfalse, qfalse, qtrue );
 }
 
 /*
@@ -3327,27 +3129,7 @@ BotTeamCubeCarrierVisible
 ==================
 */
 int BotTeamCubeCarrierVisible( bot_state_t *bs ) {
-	int i;
-	float vis;
-	aas_entityinfo_t entinfo;
-
-	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( i == bs->client ) continue;
-		//
-		BotEntityInfo( i, &entinfo );
-		//if this player is active
-		if ( !entinfo.valid ) continue;
-		//if this player is carrying a flag
-		if ( !EntityCarriesCubes( &entinfo ) ) continue;
-		//if the flag carrier is not on the same team
-		if ( !BotSameTeam( bs, i ) ) continue;
-		//if the flag carrier is not visible
-		vis = BotEntityVisible( bs->entitynum, bs->eye, bs->viewangles, 360, i );
-		if ( vis <= 0 ) continue;
-		//
-		return i;
-	}
-	return -1;
+	return BotFindCarrier( bs, qtrue, qtrue, qtrue );
 }
 
 /*
@@ -3356,31 +3138,7 @@ BotEnemyCubeCarrierVisible
 ==================
 */
 int BotEnemyCubeCarrierVisible( bot_state_t *bs ) {
-	int i;
-	float vis;
-	aas_entityinfo_t entinfo;
-
-	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( i == bs->client )
-			continue;
-		//
-		BotEntityInfo( i, &entinfo );
-		//if this player is active
-		if ( !entinfo.valid )
-			continue;
-		//if this player is carrying a flag
-		if ( !EntityCarriesCubes( &entinfo ) ) continue;
-		//if the flag carrier is on the same team
-		if ( BotSameTeam( bs, i ) )
-			continue;
-		//if the flag carrier is not visible
-		vis = BotEntityVisible( bs->entitynum, bs->eye, bs->viewangles, 360, i );
-		if ( vis <= 0 )
-			continue;
-		//
-		return i;
-	}
-	return -1;
+	return BotFindCarrier( bs, qtrue, qfalse, qtrue );
 }
 
 /*
@@ -5331,6 +5089,26 @@ int BotGetAlternateRouteGoal( bot_state_t *bs, int base ) {
 
 /*
 ==================
+BotSetupTeamRoutes
+==================
+*/
+static void BotSetupTeamRoutes( bot_goal_t *start, bot_goal_t *redgoal, bot_goal_t *bluegoal ) {
+	red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
+	    ctf_neutralflag.origin, ctf_neutralflag.areanum,
+	    ctf_redflag.origin, ctf_redflag.areanum, TFL_DEFAULT,
+	    red_altroutegoals, MAX_ALTROUTEGOALS,
+	    ALTROUTEGOAL_CLUSTERPORTALS |
+	        ALTROUTEGOAL_VIEWPORTALS );
+	blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
+	    ctf_neutralflag.origin, ctf_neutralflag.areanum,
+	    ctf_blueflag.origin, ctf_blueflag.areanum, TFL_DEFAULT,
+	    blue_altroutegoals, MAX_ALTROUTEGOALS,
+	    ALTROUTEGOAL_CLUSTERPORTALS |
+	        ALTROUTEGOAL_VIEWPORTALS );
+}
+
+/*
+==================
 BotSetupAlternateRouteGoals
 ==================
 */
@@ -5342,67 +5120,20 @@ static void BotSetupAlternativeRouteGoals( void ) {
 		if ( trap_BotGetLevelItemGoal( -1, "Neutral Flag", &ctf_neutralflag ) < 0 )
 			BotAI_Print( PRT_WARNING, "No alt routes without Neutral Flag\n" );
 		if ( ctf_neutralflag.areanum ) {
-			//
-			red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-			    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-			    ctf_redflag.origin, ctf_redflag.areanum, TFL_DEFAULT,
-			    red_altroutegoals, MAX_ALTROUTEGOALS,
-			    ALTROUTEGOAL_CLUSTERPORTALS |
-			        ALTROUTEGOAL_VIEWPORTALS );
-			blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-			    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-			    ctf_blueflag.origin, ctf_blueflag.areanum, TFL_DEFAULT,
-			    blue_altroutegoals, MAX_ALTROUTEGOALS,
-			    ALTROUTEGOAL_CLUSTERPORTALS |
-			        ALTROUTEGOAL_VIEWPORTALS );
+			BotSetupTeamRoutes( &ctf_neutralflag, &ctf_redflag, &ctf_blueflag );
 		}
 	} else if ( gametype == GT_1FCTF ) {
 		if ( trap_BotGetLevelItemGoal( -1, "Neutral Obelisk", &neutralobelisk ) < 0 )
 			BotAI_Print( PRT_WARNING, "One Flag CTF without Neutral Obelisk\n" );
-		red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-		    ctf_redflag.origin, ctf_redflag.areanum, TFL_DEFAULT,
-		    red_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
-		blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-		    ctf_blueflag.origin, ctf_blueflag.areanum, TFL_DEFAULT,
-		    blue_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
+		BotSetupTeamRoutes( &ctf_neutralflag, &ctf_redflag, &ctf_blueflag );
 	} else if ( gametype == GT_OBELISK ) {
 		if ( trap_BotGetLevelItemGoal( -1, "Neutral Obelisk", &neutralobelisk ) < 0 )
 			BotAI_Print( PRT_WARNING, "Obelisk without neutral obelisk\n" );
-		//
-		red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    neutralobelisk.origin, neutralobelisk.areanum,
-		    redobelisk.origin, redobelisk.areanum, TFL_DEFAULT,
-		    red_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
-		blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    neutralobelisk.origin, neutralobelisk.areanum,
-		    blueobelisk.origin, blueobelisk.areanum, TFL_DEFAULT,
-		    blue_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
+		BotSetupTeamRoutes( &neutralobelisk, &redobelisk, &blueobelisk );
 	} else if ( gametype == GT_HARVESTER ) {
 		if ( untrap_BotGetLevelItemGoal( -1, "Neutral Obelisk", &neutralobelisk ) < 0 )
 			BotAI_Print( PRT_WARNING, "Harvester without neutral obelisk\n" );
-		//
-		red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    neutralobelisk.origin, neutralobelisk.areanum,
-		    redobelisk.origin, redobelisk.areanum, TFL_DEFAULT,
-		    red_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
-		blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-		    neutralobelisk.origin, neutralobelisk.areanum,
-		    blueobelisk.origin, blueobelisk.areanum, TFL_DEFAULT,
-		    blue_altroutegoals, MAX_ALTROUTEGOALS,
-		    ALTROUTEGOAL_CLUSTERPORTALS |
-		        ALTROUTEGOAL_VIEWPORTALS );
+		BotSetupTeamRoutes( &neutralobelisk, &redobelisk, &blueobelisk );
 	}
 	altroutegoals_setup = qtrue;
 }
