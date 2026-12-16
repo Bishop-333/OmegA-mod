@@ -586,7 +586,8 @@ void CG_PredictPlayerState( void ) {
 	}
 
 	// non-predicting local movement will grab the latest angles
-	if ( cg_nopredict.integer || cg_synchronousClients.integer ) {
+	if ( cg_nopredict.integer || cg_synchronousClients.integer ||
+	     ( cg.snap->ps.pm_type == PM_DEAD && ( cg.snap->ps.stats[STAT_FROZENSTATE] & FROZENSTATE_FROZEN ) ) ) {
 		CG_InterpolatePlayerState( qtrue );
 		return;
 	}
