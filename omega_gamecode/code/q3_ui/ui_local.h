@@ -54,7 +54,7 @@ typedef void ( *voidfunc_f )( void );
 
 #define MAX_MENUDEPTH 8
 #ifndef MAX_MENUITEMS
-#define MAX_MENUITEMS 64
+#define MAX_MENUITEMS 96
 #endif
 
 #define MTYPE_NULL 0
@@ -509,6 +509,7 @@ typedef struct {
 	int legsAnimationTimer;
 
 	qboolean chat;
+	qboolean speak;
 	qboolean newModel;
 
 	qboolean barrelSpinning;
@@ -522,7 +523,7 @@ typedef struct {
 
 void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time, qboolean rotate, qboolean followCursor );
 void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model );
-void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_t viewAngles, vec3_t moveAngles, weapon_t weaponNum, qboolean chat, int smiley );
+void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_t viewAngles, vec3_t moveAngles, weapon_t weaponNum, qboolean chat, qboolean speak, int smiley );
 qboolean UI_RegisterClientModelname( playerInfo_t *pi, const char *modelSkinName );
 
 //

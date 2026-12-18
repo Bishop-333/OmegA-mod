@@ -598,6 +598,14 @@ sprites/console
 	}
 }
 
+sprites/speaker
+{
+	{
+		AnimMap 3 sprites/speaker1.jpg sprites/speaker2.jpg sprites/speaker3.jpg
+		blendFunc GL_ONE GL_ONE
+	}
+}
+
 sprites/happy
 {
 	{

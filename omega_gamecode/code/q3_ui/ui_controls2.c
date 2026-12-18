@@ -119,19 +119,20 @@ typedef struct
 #define ID_CHAT2 41
 #define ID_CHAT3 42
 #define ID_CHAT4 43
+#define ID_VOIPRECORD 44
 
 // all others
-#define ID_FREELOOK 44
-#define ID_INVERTMOUSE 45
-#define ID_ALWAYSRUN 46
-#define ID_AUTOSWITCH 47
-#define ID_MOUSESPEED 48
-#define ID_JOYENABLE 49
-#define ID_JOYTHRESHOLD 50
-#define ID_RUMBLE 51
-#define ID_RUMBLEFORCE 52
-#define ID_SMOOTHMOUSE 53
-#define ID_FOV 54
+#define ID_FREELOOK 45
+#define ID_INVERTMOUSE 46
+#define ID_ALWAYSRUN 47
+#define ID_AUTOSWITCH 48
+#define ID_MOUSESPEED 49
+#define ID_JOYENABLE 50
+#define ID_JOYTHRESHOLD 51
+#define ID_RUMBLE 52
+#define ID_RUMBLEFORCE 53
+#define ID_SMOOTHMOUSE 54
+#define ID_FOV 55
 
 #define ANIM_IDLE 0
 #define ANIM_RUN 1
@@ -163,11 +164,12 @@ typedef struct
 #define ANIM_MOON 27
 #define ANIM_DIE 28
 #define ANIM_CHAT 29
+#define ANIM_SPEAK 30
 
 //New in Beta 23
-#define ANIM_WEAPON11 30 //Nailgun
-#define ANIM_WEAPON12 31 //ProxMines
-#define ANIM_WEAPON13 32 //Chaingun
+#define ANIM_WEAPON11 31 //Nailgun
+#define ANIM_WEAPON12 32 //ProxMines
+#define ANIM_WEAPON13 33 //Chaingun
 
 typedef struct
 {
@@ -238,6 +240,7 @@ typedef struct
 	menuaction_s chat2;
 	menuaction_s chat3;
 	menuaction_s chat4;
+	menuaction_s voiprecord;
 	menuradiobutton_s joyenable;
 	menuslider_s joythreshold;
 	menuradiobutton_s rumbleenable;
@@ -251,6 +254,7 @@ typedef struct
 	int playerTorso;
 	int playerWeapon;
 	qboolean playerChat;
+	qboolean playerSpeak;
 	int playerSmiley;
 
 	menubitmap_s back;
@@ -315,6 +319,7 @@ static bind_t g_bindings[] =
         { "messagemode2", "chat - team", ID_CHAT2, ANIM_CHAT, 'y', -1, -1, -1 },
         { "messagemode3", "chat - target", ID_CHAT3, ANIM_CHAT, -1, -1, -1, -1 },
         { "messagemode4", "chat - attacker", ID_CHAT4, ANIM_CHAT, -1, -1, -1, -1 },
+        { "+voiprecord", "microphone", ID_VOIPRECORD, ANIM_SPEAK, 'm', -1, -1, -1 },
         { (char *)NULL, (char *)NULL, 0, 0, -1, -1, -1, -1 },
 };
 
@@ -399,6 +404,7 @@ static menucommon_s *g_misc_controls[] = {
     (menucommon_s *)&s_controls.chat2,
     (menucommon_s *)&s_controls.chat3,
     (menucommon_s *)&s_controls.chat4,
+    (menucommon_s *)&s_controls.voiprecord,
     NULL,
 };
 
@@ -488,6 +494,7 @@ static void Controls_UpdateModel( int anim ) {
 	s_controls.playerTorso = TORSO_STAND;
 	s_controls.playerWeapon = -1;
 	s_controls.playerChat = qfalse;
+	s_controls.playerSpeak = qfalse;
 	s_controls.playerSmiley = 0;
 
 	switch ( anim ) {
@@ -623,11 +630,15 @@ static void Controls_UpdateModel( int anim ) {
 			s_controls.playerChat = qtrue;
 			break;
 
+		case ANIM_SPEAK:
+			s_controls.playerSpeak = qtrue;
+			break;
+
 		default:
 			break;
 	}
 
-	UI_PlayerInfo_SetInfo( &s_controls.playerinfo, s_controls.playerLegs, s_controls.playerTorso, s_controls.playerViewangles, s_controls.playerMoveangles, s_controls.playerWeapon, s_controls.playerChat, s_controls.playerSmiley );
+	UI_PlayerInfo_SetInfo( &s_controls.playerinfo, s_controls.playerLegs, s_controls.playerTorso, s_controls.playerViewangles, s_controls.playerMoveangles, s_controls.playerWeapon, s_controls.playerChat, s_controls.playerSpeak, s_controls.playerSmiley );
 }
 
 /*
@@ -1662,6 +1673,12 @@ static void Controls_MenuInit( void ) {
 	s_controls.chat4.generic.ownerdraw = Controls_DrawKeyBinding;
 	s_controls.chat4.generic.id = ID_CHAT4;
 
+	s_controls.voiprecord.generic.type = MTYPE_ACTION;
+	s_controls.voiprecord.generic.flags = QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS | QMF_GRAYED | QMF_HIDDEN;
+	s_controls.voiprecord.generic.callback = Controls_ActionEvent;
+	s_controls.voiprecord.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voiprecord.generic.id = ID_VOIPRECORD;
+
 	s_controls.joyenable.generic.type = MTYPE_RADIOBUTTON;
 	s_controls.joyenable.generic.flags = QMF_SMALLFONT;
 	s_controls.joyenable.generic.x = SCREEN_WIDTH / 2;
@@ -1782,6 +1799,7 @@ static void Controls_MenuInit( void ) {
 	Menu_AddItem( &s_controls.menu, &s_controls.chat2 );
 	Menu_AddItem( &s_controls.menu, &s_controls.chat3 );
 	Menu_AddItem( &s_controls.menu, &s_controls.chat4 );
+	Menu_AddItem( &s_controls.menu, &s_controls.voiprecord );
 
 	Menu_AddItem( &s_controls.menu, &s_controls.back );
 

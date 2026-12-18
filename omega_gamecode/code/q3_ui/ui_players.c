@@ -932,6 +932,13 @@ void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int ti
 	}
 
 	//
+	// add the speaker icon
+	//
+	if ( pi->speak ) {
+		UI_PlayerFloatSprite( pi, torso.origin, trap_R_RegisterShaderNoMip( "sprites/speaker" ) );
+	}
+
+	//
 	// add the smileys icon
 	//
 	if ( pi->smiley == 1 ) {
@@ -1191,6 +1198,7 @@ void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model ) {
 	pi->pendingWeapon = -1;
 	pi->weaponTimer = 0;
 	pi->chat = qfalse;
+	pi->speak = qfalse;
 	pi->smiley = 0;
 	pi->newModel = qtrue;
 	UI_PlayerInfo_SetWeapon( pi, pi->weapon );
@@ -1201,11 +1209,12 @@ void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model ) {
 UI_PlayerInfo_SetInfo
 ===============
 */
-void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_t viewAngles, vec3_t moveAngles, weapon_t weaponNumber, qboolean chat, int smiley ) {
+void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_t viewAngles, vec3_t moveAngles, weapon_t weaponNumber, qboolean chat, qboolean speak, int smiley ) {
 	int currentAnim;
 	weapon_t weaponNum;
 
 	pi->chat = chat;
+	pi->speak = speak;
 	pi->smiley = smiley;
 
 	// view angles

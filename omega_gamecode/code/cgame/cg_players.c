@@ -2187,6 +2187,11 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 		return;
 	}
 
+	if ( cent->currentState.number == cg.clientNum && trap_Key_IsDown( trap_Key_GetKey( "+voiprecord" ) ) ) {
+		CG_PlayerFloatSprite( cent, origin, cgs.media.speakerShader );
+		return;
+	}
+
 	if ( cent->currentState.eFlags & EF_AWARD_IMPRESSIVE ) {
 		CG_PlayerFloatSprite( cent, origin, cgs.media.medalImpressive );
 		return;

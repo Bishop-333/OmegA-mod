@@ -893,6 +893,7 @@ static void CG_RegisterGraphics( void ) {
 
 	cgs.media.balloonShader = trap_R_RegisterShader( "sprites/balloon3" );
 	cgs.media.consoleShader = trap_R_RegisterShader( "sprites/console" );
+	cgs.media.speakerShader = trap_R_RegisterShader( "sprites/speaker" );
 
 	cgs.media.bloodExplosionShader = trap_R_RegisterShader( "bloodExplosion" );
 
