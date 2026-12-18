@@ -73,6 +73,7 @@ static sfxHandle_t RadioButton_Key( menuradiobutton_s *rb, int key );
 static void Slider_Init( menuslider_s *s );
 static sfxHandle_t Slider_Key( menuslider_s *s, int key );
 static void Slider_Draw( menuslider_s *s );
+static qboolean s_sliderHeld;
 
 // spin control widget
 static void SpinControl_Init( menulist_s *s );
@@ -586,6 +587,7 @@ static sfxHandle_t Slider_Key( menuslider_s *s, int key ) {
 
 	switch ( key ) {
 		case K_MOUSE1:
+			s_sliderHeld = qtrue;
 			x = uis.cursorx - s->generic.x - 2 * SMALLCHAR_WIDTH;
 			oldvalue = s->curvalue;
 			s->curvalue = ( x / (float)( SLIDER_RANGE * SMALLCHAR_WIDTH ) ) * ( s->maxvalue - s->minvalue ) + s->minvalue;
@@ -658,7 +660,11 @@ static void Slider_Draw( menuslider_s *s ) {
 		style = UI_SMALLFONT;
 	}
 
-	if ( focus && trap_Key_IsDown( K_MOUSE1 ) ) {
+	if ( !trap_Key_IsDown( K_MOUSE1 ) ) {
+		s_sliderHeld = qfalse;
+	}
+
+	if ( focus && s_sliderHeld ) {
 		cursorx = uis.cursorx - s->generic.x - 2 * SMALLCHAR_WIDTH;
 		value = cursorx / (float)( SLIDER_RANGE * SMALLCHAR_WIDTH ) * ( s->maxvalue - s->minvalue ) + s->minvalue;
 
