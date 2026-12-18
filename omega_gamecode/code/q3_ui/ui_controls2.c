@@ -119,7 +119,7 @@ typedef struct
 #define ID_CHAT2 41
 #define ID_CHAT3 42
 #define ID_CHAT4 43
-#define ID_VOIPRECORD 44
+#define ID_VOIP_TALK 44
 
 // all others
 #define ID_FREELOOK 45
@@ -133,6 +133,7 @@ typedef struct
 #define ID_RUMBLEFORCE 53
 #define ID_SMOOTHMOUSE 54
 #define ID_FOV 55
+#define ID_VOIP_TEAMONLY 56
 
 #define ANIM_IDLE 0
 #define ANIM_RUN 1
@@ -240,7 +241,8 @@ typedef struct
 	menuaction_s chat2;
 	menuaction_s chat3;
 	menuaction_s chat4;
-	menuaction_s voiprecord;
+	menuaction_s voip_talk;
+	menuradiobutton_s voip_teamonly;
 	menuradiobutton_s joyenable;
 	menuslider_s joythreshold;
 	menuradiobutton_s rumbleenable;
@@ -319,7 +321,7 @@ static bind_t g_bindings[] =
         { "messagemode2", "chat - team", ID_CHAT2, ANIM_CHAT, 'y', -1, -1, -1 },
         { "messagemode3", "chat - target", ID_CHAT3, ANIM_CHAT, -1, -1, -1, -1 },
         { "messagemode4", "chat - attacker", ID_CHAT4, ANIM_CHAT, -1, -1, -1, -1 },
-        { "+voiprecord", "microphone", ID_VOIPRECORD, ANIM_SPEAK, 'm', -1, -1, -1 },
+        { "+voiprecord", "voice chat", ID_VOIP_TALK, ANIM_SPEAK, 'm', -1, -1, -1 },
         { (char *)NULL, (char *)NULL, 0, 0, -1, -1, -1, -1 },
 };
 
@@ -336,6 +338,7 @@ static configcvar_t g_configcvars[] =
         { "in_rumbleForce", 0, 0 },
         { "m_filter", 0, 0 },
         { "cl_freelook", 0, 0 },
+        { "cg_voipTeamOnly", 0, 0 },
         { NULL, 0, 0 } };
 
 static menucommon_s *g_movement_controls[] =
@@ -404,7 +407,8 @@ static menucommon_s *g_misc_controls[] = {
     (menucommon_s *)&s_controls.chat2,
     (menucommon_s *)&s_controls.chat3,
     (menucommon_s *)&s_controls.chat4,
-    (menucommon_s *)&s_controls.voiprecord,
+    (menucommon_s *)&s_controls.voip_talk,
+    (menucommon_s *)&s_controls.voip_teamonly,
     NULL,
 };
 
@@ -890,6 +894,7 @@ static void Controls_GetConfig( void ) {
 		s_controls.rumbleforce.curvalue = UI_ClampCvar( 0.0f, 1.0f, Controls_GetCvarValue( "in_rumbleForce" ) ) * 10.0f;
 	}
 	s_controls.freelook.curvalue = UI_ClampCvar( 0, 1, Controls_GetCvarValue( "cl_freelook" ) );
+	s_controls.voip_teamonly.curvalue = UI_ClampCvar( 0, 1, Controls_GetCvarValue( "cg_voipTeamOnly" ) );
 }
 
 /*
@@ -933,6 +938,7 @@ static void Controls_SetConfig( void ) {
 		trap_Cvar_SetValue( "in_rumbleForce", s_controls.rumbleforce.curvalue / 10.0f );
 	}
 	trap_Cvar_SetValue( "cl_freelook", s_controls.freelook.curvalue );
+	trap_Cvar_SetValue( "cg_voipTeamOnly", s_controls.voip_teamonly.curvalue );
 	trap_Cmd_ExecuteText( EXEC_APPEND, "in_restart\n" );
 }
 
@@ -969,6 +975,7 @@ static void Controls_SetDefaults( void ) {
 		s_controls.rumbleforce.curvalue = Controls_GetCvarDefault( "in_rumbleForce" ) * 10.0f;
 	}
 	s_controls.freelook.curvalue = Controls_GetCvarDefault( "cl_freelook" );
+	s_controls.voip_teamonly.curvalue = Controls_GetCvarDefault( "cg_voipTeamOnly" );
 }
 
 /*
@@ -1191,6 +1198,7 @@ static void Controls_MenuEvent( void *ptr, int event ) {
 		case ID_INVERTMOUSE:
 		case ID_SMOOTHMOUSE:
 		case ID_FOV:
+		case ID_VOIP_TEAMONLY:
 		case ID_ALWAYSRUN:
 		case ID_AUTOSWITCH:
 		case ID_JOYENABLE:
@@ -1673,11 +1681,19 @@ static void Controls_MenuInit( void ) {
 	s_controls.chat4.generic.ownerdraw = Controls_DrawKeyBinding;
 	s_controls.chat4.generic.id = ID_CHAT4;
 
-	s_controls.voiprecord.generic.type = MTYPE_ACTION;
-	s_controls.voiprecord.generic.flags = QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS | QMF_GRAYED | QMF_HIDDEN;
-	s_controls.voiprecord.generic.callback = Controls_ActionEvent;
-	s_controls.voiprecord.generic.ownerdraw = Controls_DrawKeyBinding;
-	s_controls.voiprecord.generic.id = ID_VOIPRECORD;
+	s_controls.voip_talk.generic.type = MTYPE_ACTION;
+	s_controls.voip_talk.generic.flags = QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS | QMF_GRAYED | QMF_HIDDEN;
+	s_controls.voip_talk.generic.callback = Controls_ActionEvent;
+	s_controls.voip_talk.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.voip_talk.generic.id = ID_VOIP_TALK;
+
+	s_controls.voip_teamonly.generic.type = MTYPE_RADIOBUTTON;
+	s_controls.voip_teamonly.generic.flags = QMF_SMALLFONT;
+	s_controls.voip_teamonly.generic.x = SCREEN_WIDTH / 2;
+	s_controls.voip_teamonly.generic.name = "teamonly voicechat";
+	s_controls.voip_teamonly.generic.id = ID_VOIP_TEAMONLY;
+	s_controls.voip_teamonly.generic.callback = Controls_MenuEvent;
+	s_controls.voip_teamonly.generic.statusbar = Controls_StatusBar;
 
 	s_controls.joyenable.generic.type = MTYPE_RADIOBUTTON;
 	s_controls.joyenable.generic.flags = QMF_SMALLFONT;
@@ -1799,7 +1815,8 @@ static void Controls_MenuInit( void ) {
 	Menu_AddItem( &s_controls.menu, &s_controls.chat2 );
 	Menu_AddItem( &s_controls.menu, &s_controls.chat3 );
 	Menu_AddItem( &s_controls.menu, &s_controls.chat4 );
-	Menu_AddItem( &s_controls.menu, &s_controls.voiprecord );
+	Menu_AddItem( &s_controls.menu, &s_controls.voip_talk );
+	Menu_AddItem( &s_controls.menu, &s_controls.voip_teamonly );
 
 	Menu_AddItem( &s_controls.menu, &s_controls.back );
 

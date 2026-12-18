@@ -30,6 +30,7 @@ int teamModelModificationCount = -1;
 int selfSoundsModificationCount = -1;
 int enemySoundsModificationCount = -1;
 int teamSoundsModificationCount = -1;
+int voipTeamOnlyModificationCount = -1;
 
 void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum );
 void CG_Shutdown( void );
@@ -272,6 +273,12 @@ void CG_UpdateCvars( void ) {
 	if ( teamSoundsModificationCount != cg_teamSounds.modificationCount ) {
 		teamSoundsModificationCount = cg_teamSounds.modificationCount;
 		CG_ForceSoundsChange();
+	}
+
+	// if voip team only changed
+	if ( voipTeamOnlyModificationCount != cg_voipTeamOnly.modificationCount ) {
+		voipTeamOnlyModificationCount = cg_voipTeamOnly.modificationCount;
+		CG_VoipTeamOnlyChange();
 	}
 }
 

@@ -745,6 +745,51 @@ void CG_ForceSoundsChange( void ) {
 }
 
 /*
+====================
+CG_VoipTeamOnlyChange
+====================
+*/
+void CG_VoipTeamOnlyChange( void ) {
+	int i;
+	char target[MAX_CVAR_VALUE_STRING] = "";
+	static char savedTarget[MAX_CVAR_VALUE_STRING];
+	clientInfo_t *match;
+
+	if ( !cg_voipTeamOnly.integer || !BG_IsTeamGametype( cgs.gametype ) ) {
+		if ( savedTarget[0] ) {
+			trap_Cvar_Set( "cl_voipSendTarget", savedTarget );
+			savedTarget[0] = '\0';
+		}
+		return;
+	}
+
+	if ( !savedTarget[0] ) {
+		trap_Cvar_VariableStringBuffer( "cl_voipSendTarget", savedTarget, sizeof( savedTarget ) );
+	}
+
+	for ( i = 0; i < cgs.maxclients; i++ ) {
+		match = &cgs.clientinfo[i];
+		if ( !match->infoValid || i == cg.clientNum ) {
+			continue;
+		}
+		if ( match->team != cgs.clientinfo[cg.clientNum].team ) {
+			continue;
+		}
+		if ( target[0] ) {
+			Q_strcat( target, sizeof( target ), "," );
+		}
+		Q_strcat( target, sizeof( target ), va( "%i", i ) );
+	}
+
+	if ( !target[0] ) {
+		trap_Cvar_Set( "cl_voipSendTarget", "none" );
+		return;
+	}
+
+	trap_Cvar_Set( "cl_voipSendTarget", target );
+}
+
+/*
 ===================
 CG_LoadClientInfo
 
@@ -970,6 +1015,7 @@ void CG_NewClientInfo( int clientNum ) {
 	configstring = CG_ConfigString( clientNum + CS_PLAYERS );
 	if ( !configstring[0] ) {
 		memset( ci, 0, sizeof( *ci ) );
+		CG_VoipTeamOnlyChange();
 		return; // player just left
 	}
 
@@ -1172,6 +1218,7 @@ void CG_NewClientInfo( int clientNum ) {
 	// replace whatever was there with the new one
 	newInfo.infoValid = qtrue;
 	*ci = newInfo;
+	CG_VoipTeamOnlyChange();
 }
 
 /*

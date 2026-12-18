@@ -1372,6 +1372,7 @@ void CG_NewClientInfo( int clientNum );
 sfxHandle_t CG_CustomSound( int clientNum, const char *soundName );
 qboolean CG_FileExists( const char *filename );
 void CG_ForceSoundsChange( void );
+void CG_VoipTeamOnlyChange( void );
 qboolean CG_IsFrozenPlayer( centity_t *cent );
 qboolean CG_IsFrozenPlayerState( entityState_t *state );
 

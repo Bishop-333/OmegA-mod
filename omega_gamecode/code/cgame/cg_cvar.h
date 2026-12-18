@@ -165,6 +165,7 @@ CG_CVAR( cg_weaponBarStyle, "cg_weaponBarStyle", "8", CVAR_ARCHIVE, NULL )
 CG_CVAR( cg_weaponOrder, "cg_weaponOrder", "/1/2/4/3/6/7/8/9/5/", CVAR_ARCHIVE, NULL )
 CG_CVAR( cg_chatBeep, "cg_chatBeep", "1", CVAR_ARCHIVE, "Select the chat beep sound. 0 will disable it." )
 CG_CVAR( cg_teamChatBeep, "cg_teamChatBeep", "1", CVAR_ARCHIVE, "Select the chat beeps from your team. These are from any team you are on (red, blue, or spectator). 0 will disable it." )
+CG_CVAR( cg_voipTeamOnly, "cg_voipTeamOnly", "1", CVAR_ARCHIVE, "Voice chat is only heard by your team." )
 CG_CVAR( cg_developer, "developer", "0", CVAR_CHEAT, NULL )
 
 //OmegA
