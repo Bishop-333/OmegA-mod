@@ -554,10 +554,9 @@ static qboolean PM_CheckWaterJump( void ) {
 	flatforward[0] = pml.forward[0];
 	flatforward[1] = pml.forward[1];
 	flatforward[2] = 0;
-	if ( VectorLengthSquared( flatforward ) < Square( 0.1f ) ) {
+	if ( !VectorNormalize( flatforward ) ) {
 		return qfalse;
 	}
-	VectorNormalizeFast( flatforward );
 
 	VectorMA( pm->ps->origin, 30, flatforward, spot );
 	spot[2] += 4;
@@ -863,16 +862,8 @@ static void PM_AirMove( void ) {
 	// project moves down to flat plane
 	pml.forward[2] = 0;
 	pml.right[2] = 0;
-	if ( VectorLengthSquared( pml.forward ) < Square( 0.1f ) ) {
-		VectorClear( pml.forward );
-	} else {
-		VectorNormalizeFast( pml.forward );
-	}
-	if ( VectorLengthSquared( pml.right ) < Square( 0.1f ) ) {
-		VectorClear( pml.right );
-	} else {
-		VectorNormalizeFast( pml.right );
-	}
+	VectorNormalize( pml.forward );
+	VectorNormalize( pml.right );
 
 	for ( i = 0; i < 2; i++ ) {
 		wishvel[i] = pml.forward[i] * fmove + pml.right[i] * smove;
@@ -1007,16 +998,8 @@ static void PM_WalkMove( void ) {
 	PM_ClipVelocity( pml.forward, pml.groundTrace.plane.normal, pml.forward, OVERCLIP );
 	PM_ClipVelocity( pml.right, pml.groundTrace.plane.normal, pml.right, OVERCLIP );
 	//
-	if ( VectorLengthSquared( pml.forward ) < Square( 0.1f ) ) {
-		VectorClear( pml.forward );
-	} else {
-		VectorNormalizeFast( pml.forward );
-	}
-	if ( VectorLengthSquared( pml.right ) < Square( 0.1f ) ) {
-		VectorClear( pml.right );
-	} else {
-		VectorNormalizeFast( pml.right );
-	}
+	VectorNormalize( pml.forward );
+	VectorNormalize( pml.right );
 
 	for ( i = 0; i < 3; i++ ) {
 		wishvel[i] = pml.forward[i] * fmove + pml.right[i] * smove;
