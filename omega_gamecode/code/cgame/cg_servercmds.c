@@ -976,6 +976,16 @@ static void CG_ServerCommand( void ) {
 		return;
 	}
 
+	if ( !strcmp( cmd, "award" ) ) {
+		int clientNum = atoi( CG_Argv( 1 ) );
+		int medal = atoi( CG_Argv( 2 ) );
+		if ( clientNum >= 0 && clientNum < MAX_CLIENTS ) {
+			cg.clientAward[clientNum] = medal;
+			cg.clientAwardTime[clientNum] = cg.time + REWARD_SPRITE_TIME;
+		}
+		return;
+	}
+
 	if ( !strcmp( cmd, "collateral" ) ) {
 		CG_AddBufferedRewardSound( cgs.media.holyShitSound );
 		return;

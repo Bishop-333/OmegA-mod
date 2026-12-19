@@ -620,9 +620,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 				G_LogPrintf( "Award: %i %i: %s gained the %s award!\n", attacker->client->ps.clientNum, 0, attacker->client->pers.netname, "GAUNTLET" );
 
 				// add the sprite over the player's head
-				attacker->client->ps.eFlags &= ~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP | EF_AWARD_HEADSHOT );
-				attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
-				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+				G_SendAward( attacker, MEDAL_GAUNTLET );
 
 				// also play humiliation on target
 				self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
@@ -638,10 +636,8 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 				G_LogPrintf( "Award: %i %i: %s gained the %s award!\n", attacker->client->ps.clientNum, 0, attacker->client->pers.netname, "HEADSHOT" );
 
 				// add the sprite over the player's head
-				attacker->client->ps.eFlags &= ~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP | EF_AWARD_HEADSHOT );
 				self->client->noHead = qtrue;
-				attacker->client->ps.eFlags |= EF_AWARD_HEADSHOT;
-				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+				G_SendAward( attacker, MEDAL_HEADSHOT );
 			}
 
 			//If neither attacker or target is bots and not the same
@@ -779,9 +775,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 				if ( !level.hadBots ) //There has not been any bots
 					ChallengeMessage( attacker, AWARD_EXCELLENT );
 				// add the sprite over the player's head
-				attacker->client->ps.eFlags &= ~( EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP | EF_AWARD_HEADSHOT );
-				attacker->client->ps.eFlags |= EF_AWARD_EXCELLENT;
-				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+				G_SendAward( attacker, MEDAL_EXCELLENT );
 				attacker->client->pers.multiKillCount++;
 				rampage_notify( attacker );
 			} else {

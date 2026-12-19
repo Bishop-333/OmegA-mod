@@ -311,34 +311,41 @@ typedef enum {
 #define LOCKED 2
 
 // entityState_t->eFlags
-#define EF_DEAD 0x00000001            // don't draw a foe marker over players with EF_DEAD
-#define EF_TICKING 0x00000002         // used to make players play the prox mine ticking sound
-#define EF_TELEPORT_BIT 0x00000004    // toggled every time the origin abruptly changes
-#define EF_AWARD_EXCELLENT 0x00000008 // draw an excellent sprite
+#define EF_DEAD 0x00000001         // don't draw a foe marker over players with EF_DEAD
+#define EF_TICKING 0x00000002      // used to make players play the prox mine ticking sound
+#define EF_TELEPORT_BIT 0x00000004 // toggled every time the origin abruptly changes
+#define EF_FROZEN 0x00000008
 #define EF_PLAYER_EVENT 0x00000010
-#define EF_BOUNCE_HALF 0x00000020    // for missiles
-#define EF_AWARD_GAUNTLET 0x00000040 // draw a gauntlet sprite
-#define EF_NODRAW 0x00000080         // may have an event, but no model (unspawned items)
-#define EF_FIRING 0x00000100         // for lightning gun
+#define EF_BOUNCE_HALF 0x00000020 // for missiles
+#define EF_JETPACK 0x00000040
+#define EF_NODRAW 0x00000080 // may have an event, but no model (unspawned items)
+#define EF_FIRING 0x00000100 // for lightning gun
 #define EF_KAMIKAZE 0x00000200
-#define EF_MOVER_STOP 0x00000400       // will push otherwise
-#define EF_AWARD_CAP 0x00000800        // draw the capture sprite
-#define EF_TALK 0x00001000             // draw a talk balloon
-#define EF_CONNECTION 0x00002000       // draw a connection trouble sprite
-#define EF_VOTED 0x00004000            // already cast a vote
-#define EF_AWARD_IMPRESSIVE 0x00008000 // draw an impressive sprite
-#define EF_AWARD_DEFEND 0x00010000     // draw a defend sprite
-#define EF_AWARD_ASSIST 0x00020000     // draw a assist sprite
-#define EF_AWARD_HEADSHOT 0x00040000   // draw a headshot sprite
-#define EF_TEAMVOTED 0x00080000        // already cast a team vote
-#define EF_FROZEN 0x00100000
-#define EF_JETPACK 0x00200000
+#define EF_MOVER_STOP 0x00000400    // will push otherwise
+#define EF_SPEAK 0x00000800         // draw a speaker sprite
+#define EF_TALK 0x00001000          // draw a talk balloon
+#define EF_CONNECTION 0x00002000    // draw a connection trouble sprite
+#define EF_VOTED 0x00004000         // already cast a vote
+#define EF_TEAMVOTED 0x00008000     // already cast a team vote
 
 // entityState_t->generic1
 #define GEN_SMILEY_HAPPY 0x00000010 // draw a happy smiley sprite
 #define GEN_SMILEY_SAD 0x00000020   // draw a sad smiley sprite
 #define GEN_SMILEY_ANGRY 0x00000040 // draw a angry smiley sprite
 #define GEN_SMILEY_MOON 0x00000080  // draw a moon smiley sprite
+
+#define REWARD_SPRITE_TIME 2000
+
+typedef enum {
+	MEDAL_NONE,
+	MEDAL_EXCELLENT,
+	MEDAL_GAUNTLET,
+	MEDAL_CAP,
+	MEDAL_IMPRESSIVE,
+	MEDAL_DEFEND,
+	MEDAL_ASSIST,
+	MEDAL_HEADSHOT
+} medalType_t;
 
 // NOTE: may not have more than 16
 typedef enum {

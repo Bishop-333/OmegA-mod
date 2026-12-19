@@ -657,3 +657,12 @@ void G_SetOrigin( gentity_t *ent, vec3_t origin ) {
 
 	VectorCopy( origin, ent->r.currentOrigin );
 }
+
+/*
+================
+G_SendAward
+================
+*/
+void G_SendAward( gentity_t *ent, medalType_t medal ) {
+	trap_SendServerCommand( -1, va( "award %i %i", (int)( ent - g_entities ), medal ) );
+}

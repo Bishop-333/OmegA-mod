@@ -2234,44 +2234,37 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 		return;
 	}
 
-	if ( cent->currentState.number == cg.clientNum && trap_Key_IsDown( trap_Key_GetKey( "+voiprecord" ) ) ) {
+	if ( cent->currentState.eFlags & EF_SPEAK ) {
 		CG_PlayerFloatSprite( cent, origin, cgs.media.speakerShader );
 		return;
 	}
 
-	if ( cent->currentState.eFlags & EF_AWARD_IMPRESSIVE ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalImpressive );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_EXCELLENT ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalExcellent );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_GAUNTLET ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalGauntlet );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_DEFEND ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalDefend );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_ASSIST ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalAssist );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_CAP ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalCapture );
-		return;
-	}
-
-	if ( cent->currentState.eFlags & EF_AWARD_HEADSHOT ) {
-		CG_PlayerFloatSprite( cent, origin, cgs.media.medalHeadshot );
-		return;
+	if ( !( cent->currentState.eFlags & EF_DEAD ) && cg.clientAwardTime[cent->currentState.clientNum] > cg.time ) {
+		switch ( cg.clientAward[cent->currentState.clientNum] ) {
+			case MEDAL_IMPRESSIVE:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalImpressive );
+				return;
+			case MEDAL_EXCELLENT:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalExcellent );
+				return;
+			case MEDAL_GAUNTLET:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalGauntlet );
+				return;
+			case MEDAL_DEFEND:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalDefend );
+				return;
+			case MEDAL_ASSIST:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalAssist );
+				return;
+			case MEDAL_CAP:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalCapture );
+				return;
+			case MEDAL_HEADSHOT:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.medalHeadshot );
+				return;
+			default:
+				break;
+		}
 	}
 
 	if ( cg_drawEmotes.integer ) {

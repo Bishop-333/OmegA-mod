@@ -1392,6 +1392,26 @@ static void Cmd_DrawMoon_f( gentity_t *ent ) {
 
 /*
 ==================
+Cmd_Speak_f
+==================
+*/
+static void Cmd_Speak_f( gentity_t *ent ) {
+	char arg[MAX_TOKEN_CHARS];
+
+	if ( trap_Argc() < 2 ) {
+		return;
+	}
+
+	trap_Argv( 1, arg, sizeof( arg ) );
+	if ( atoi( arg ) ) {
+		ent->client->ps.eFlags |= EF_SPEAK;
+	} else {
+		ent->client->ps.eFlags &= ~EF_SPEAK;
+	}
+}
+
+/*
+==================
 Cmd_Laser_f
 ==================
 */
@@ -2258,7 +2278,8 @@ commands_t cmds[] =
         { "happy", 0, Cmd_DrawHappy_f },
         { "sad", 0, Cmd_DrawSad_f },
         { "angry", 0, Cmd_DrawAngry_f },
-        { "moon", 0, Cmd_DrawMoon_f } };
+        { "moon", 0, Cmd_DrawMoon_f },
+        { "speak", 0, Cmd_Speak_f } };
 
 static int numCmds = sizeof( cmds ) / sizeof( cmds[0] );
 

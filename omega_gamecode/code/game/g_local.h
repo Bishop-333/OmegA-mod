@@ -40,7 +40,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define FRAMETIME 100 // msec
 #define CARNAGE_REWARD_TIME 3000
-#define REWARD_SPRITE_TIME 2000
 
 #define INTERMISSION_DELAY_TIME 1000
 #define SP_INTERMISSION_DELAY_TIME 5000
@@ -384,7 +383,6 @@ struct gclient_s {
 	int respawnTime;            // can respawn when time > this, force after g_forcerespwan
 	int inactivityTime;         // kick players when time > this
 	qboolean inactivityWarning; // qtrue if the five seoond warning has been given
-	int rewardTime;             // clear the EF_AWARD_IMPRESSIVE, etc when time > this
 	int smileyTime;
 
 	int airOutTime;
@@ -719,6 +717,8 @@ void G_AddEvent( gentity_t *ent, int event, int eventParm );
 void G_SetOrigin( gentity_t *ent, vec3_t origin );
 void AddRemap( const char *oldShader, const char *newShader, float timeOffset );
 const char *BuildShaderStateConfig( void );
+
+void G_SendAward( gentity_t *ent, medalType_t medal );
 
 //
 // g_combat.c

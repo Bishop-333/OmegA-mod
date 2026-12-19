@@ -1021,6 +1021,17 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 		return;
 	}
 
+	if ( !demoPlayback ) {
+		qboolean voip;
+		static qboolean lastVoip = qfalse;
+
+		voip = !trap_Key_GetCatcher() && trap_Key_IsDown( trap_Key_GetKey( "+voiprecord" ) );
+		if ( voip != lastVoip ) {
+			lastVoip = voip;
+			trap_SendClientCommand( voip ? "speak 1" : "speak 0" );
+		}
+	}
+
 	// let the client system know what our weapon and zoom settings are
 	trap_SetUserCmdValue( cg.weaponSelect, cg.zoomSensitivity );
 

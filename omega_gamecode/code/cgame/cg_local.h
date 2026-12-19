@@ -613,6 +613,8 @@ typedef struct {
 	int rewardSoundDelay[MAX_REWARDSTACK];
 	qhandle_t rewardShader[MAX_REWARDSTACK];
 	qhandle_t rewardSound[MAX_REWARDSTACK];
+	medalType_t clientAward[MAX_CLIENTS];
+	int clientAwardTime[MAX_CLIENTS];
 
 	// sound buffer mainly for announcer sounds
 	int soundBufferIn;
