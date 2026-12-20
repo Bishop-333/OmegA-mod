@@ -1268,11 +1268,6 @@ static void ClientThink_real( gentity_t *ent ) {
 		return;
 	}
 
-	// clear the smileys if time
-	if ( level.time > client->smileyTime ) {
-		client->ps.generic1 &= ~( GEN_SMILEY_HAPPY | GEN_SMILEY_SAD | GEN_SMILEY_ANGRY | GEN_SMILEY_MOON );
-	}
-
 	if ( client->noclip ) {
 		client->ps.pm_type = PM_NOCLIP;
 	} else if ( client->ps.stats[STAT_HEALTH] <= 0 ) {

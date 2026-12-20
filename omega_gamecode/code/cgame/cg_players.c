@@ -2267,25 +2267,22 @@ static void CG_PlayerSprites( centity_t *cent, const refEntity_t *parent ) {
 		}
 	}
 
-	if ( cg_drawEmotes.integer ) {
-		if ( cent->currentState.generic1 & GEN_SMILEY_HAPPY ) {
-			CG_PlayerFloatSprite( cent, origin, cgs.media.smileyHappy );
-			return;
-		}
-
-		if ( cent->currentState.generic1 & GEN_SMILEY_SAD ) {
-			CG_PlayerFloatSprite( cent, origin, cgs.media.smileySad );
-			return;
-		}
-
-		if ( cent->currentState.generic1 & GEN_SMILEY_ANGRY ) {
-			CG_PlayerFloatSprite( cent, origin, cgs.media.smileyAngry );
-			return;
-		}
-
-		if ( cent->currentState.generic1 & GEN_SMILEY_MOON ) {
-			CG_PlayerFloatSprite( cent, origin, cgs.media.smileyMoon );
-			return;
+	if ( cg_drawEmotes.integer && !( cent->currentState.eFlags & EF_DEAD ) && cg.clientSmileyTime[cent->currentState.clientNum] > cg.time ) {
+		switch ( cg.clientSmiley[cent->currentState.clientNum] ) {
+			case SMILEY_HAPPY:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.smileyHappy );
+				return;
+			case SMILEY_SAD:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.smileySad );
+				return;
+			case SMILEY_ANGRY:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.smileyAngry );
+				return;
+			case SMILEY_MOON:
+				CG_PlayerFloatSprite( cent, origin, cgs.media.smileyMoon );
+				return;
+			default:
+				break;
 		}
 	}
 

@@ -348,15 +348,22 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 			CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.balloonShader );
 		} else if ( cent->currentState.eFlags & EF_SPEAK ) {
 			CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.speakerShader );
-		} else if ( cg_drawEmotes.integer && cent->currentState.generic1 & ( GEN_SMILEY_HAPPY | GEN_SMILEY_SAD | GEN_SMILEY_ANGRY | GEN_SMILEY_MOON ) ) {
-			if ( cent->currentState.generic1 & GEN_SMILEY_HAPPY ) {
-				CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyHappy );
-			} else if ( cent->currentState.generic1 & GEN_SMILEY_SAD ) {
-				CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileySad );
-			} else if ( cent->currentState.generic1 & GEN_SMILEY_ANGRY ) {
-				CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyAngry );
-			} else if ( cent->currentState.generic1 & GEN_SMILEY_MOON ) {
-				CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyMoon );
+		} else if ( cg_drawEmotes.integer && cg.clientSmileyTime[score->client] > cg.time ) {
+			switch ( cg.clientSmiley[score->client] ) {
+				case SMILEY_HAPPY:
+					CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyHappy );
+					break;
+				case SMILEY_SAD:
+					CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileySad );
+					break;
+				case SMILEY_ANGRY:
+					CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyAngry );
+					break;
+				case SMILEY_MOON:
+					CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.smileyMoon );
+					break;
+				default:
+					break;
 			}
 		} else if ( ci->botSkill > 0 && ci->botSkill <= 5 ) {
 			if ( cg_drawIcons.integer ) {

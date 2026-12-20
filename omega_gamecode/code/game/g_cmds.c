@@ -1322,7 +1322,7 @@ static void Cmd_DrawHappy_f( gentity_t *ent ) {
 		return;
 	}
 
-	ent->client->ps.generic1 |= GEN_SMILEY_HAPPY;
+	trap_SendServerCommand( -1, va( "smiley %i %i", (int)( ent - g_entities ), SMILEY_HAPPY ) );
 	trap_SendServerCommand( ent - g_entities, va( "notification" ) );
 	ent->client->smileyTime = level.time + REWARD_SPRITE_TIME;
 }
@@ -1343,7 +1343,7 @@ static void Cmd_DrawSad_f( gentity_t *ent ) {
 		return;
 	}
 
-	ent->client->ps.generic1 |= GEN_SMILEY_SAD;
+	trap_SendServerCommand( -1, va( "smiley %i %i", (int)( ent - g_entities ), SMILEY_SAD ) );
 	trap_SendServerCommand( ent - g_entities, va( "notification" ) );
 	ent->client->smileyTime = level.time + REWARD_SPRITE_TIME;
 }
@@ -1364,7 +1364,7 @@ static void Cmd_DrawAngry_f( gentity_t *ent ) {
 		return;
 	}
 
-	ent->client->ps.generic1 |= GEN_SMILEY_ANGRY;
+	trap_SendServerCommand( -1, va( "smiley %i %i", (int)( ent - g_entities ), SMILEY_ANGRY ) );
 	trap_SendServerCommand( ent - g_entities, va( "notification" ) );
 	ent->client->smileyTime = level.time + REWARD_SPRITE_TIME;
 }
@@ -1385,7 +1385,7 @@ static void Cmd_DrawMoon_f( gentity_t *ent ) {
 		return;
 	}
 
-	ent->client->ps.generic1 |= GEN_SMILEY_MOON;
+	trap_SendServerCommand( -1, va( "smiley %i %i", (int)( ent - g_entities ), SMILEY_MOON ) );
 	trap_SendServerCommand( ent - g_entities, va( "notification" ) );
 	ent->client->smileyTime = level.time + REWARD_SPRITE_TIME;
 }

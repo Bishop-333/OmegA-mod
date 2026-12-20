@@ -328,12 +328,6 @@ typedef enum {
 #define EF_VOTED 0x00004000         // already cast a vote
 #define EF_TEAMVOTED 0x00008000     // already cast a team vote
 
-// entityState_t->generic1
-#define GEN_SMILEY_HAPPY 0x00000010 // draw a happy smiley sprite
-#define GEN_SMILEY_SAD 0x00000020   // draw a sad smiley sprite
-#define GEN_SMILEY_ANGRY 0x00000040 // draw a angry smiley sprite
-#define GEN_SMILEY_MOON 0x00000080  // draw a moon smiley sprite
-
 #define REWARD_SPRITE_TIME 2000
 
 typedef enum {
@@ -346,6 +340,14 @@ typedef enum {
 	MEDAL_ASSIST,
 	MEDAL_HEADSHOT
 } medalType_t;
+
+typedef enum {
+	SMILEY_NONE,
+	SMILEY_HAPPY,
+	SMILEY_SAD,
+	SMILEY_ANGRY,
+	SMILEY_MOON
+} smileyType_t;
 
 // NOTE: may not have more than 16
 typedef enum {
