@@ -867,8 +867,8 @@ static void CG_RegisterGraphics( void ) {
 	if ( BG_IsTeamGametype( cgs.gametype ) ||
 	     cg_buildScript.integer ) {
 
-		cgs.media.friendThroughWallsShader = trap_R_RegisterShader( "sprites/foe2.tga" );
-		cgs.media.snowflakeThroughWallsShader = trap_R_RegisterShader( "sprites/snowflake.png" );
+		cgs.media.friendThroughWallsShader = trap_R_RegisterShader( "sprites/foe2" );
+		cgs.media.snowflakeThroughWallsShader = trap_R_RegisterShader( "sprites/snowflake" );
 		cgs.media.redQuadShader = trap_R_RegisterShader( "powerups/blueflag" );
 		cgs.media.blueKamikazeShader = trap_R_RegisterShader( "models/weaphits/kamikblu" );
 	}
