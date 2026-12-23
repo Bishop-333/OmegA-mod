@@ -567,7 +567,7 @@ static void weapon_railgun_fire( gentity_t *ent ) {
 	if ( g_instantgib.integer )
 		damage = 800;
 
-	VectorMA( muzzle_origin, 8192.0f, s_forward, end );
+	VectorMA( muzzle_origin, RAILGUN_RANGE, s_forward, end );
 	VectorCopy( muzzle_origin, tracefrom );
 
 	//unlagged - backward reconciliation #2
@@ -656,31 +656,33 @@ static void weapon_railgun_fire( gentity_t *ent ) {
 
 	// the final trace endpos will be the terminal point of the rail trail
 
-	// snap the endpos to integers to save net bandwidth, but nudged towards the line
-	SnapVectorTowards( trace.endpos, muzzle_origin );
+	if ( !g_chaos.integer ) {
+		// snap the endpos to integers to save net bandwidth, but nudged towards the line
+		SnapVectorTowards( trace.endpos, muzzle_origin );
 
-	// send railgun beam effect
-	tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
+		// send railgun beam effect
+		tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
 
-	// set player number for custom colors on the railtrail
-	tent->s.clientNum = ent->s.clientNum;
+		// set player number for custom colors on the railtrail
+		tent->s.clientNum = ent->s.clientNum;
 
-	VectorCopy( muzzle, tent->s.origin2 );
-	// move origin a bit to come closer to the drawn gun muzzle
-	VectorMA( tent->s.origin2, 4, s_right, tent->s.origin2 );
-	VectorMA( tent->s.origin2, -1, s_up, tent->s.origin2 );
+		VectorCopy( muzzle, tent->s.origin2 );
+		// move origin a bit to come closer to the drawn gun muzzle
+		VectorMA( tent->s.origin2, 4, s_right, tent->s.origin2 );
+		VectorMA( tent->s.origin2, -1, s_up, tent->s.origin2 );
 
-	SnapVector( tent->s.origin2 );
+		SnapVector( tent->s.origin2 );
 
-	// no explosion at end if SURF_NOIMPACT, but still make the trail
-	if ( trace.surfaceFlags & SURF_NOIMPACT ) {
-		tent->s.eventParm = 255; // don't make the explosion at the end
-	} else {
-		tent->s.eventParm = DirToByte( trace.plane.normal );
-	}
-	tent->s.clientNum = ent->s.clientNum;
-	if ( g_railThroughWalls.integer ) {
-		tent->r.svFlags |= SVF_BROADCAST;
+		// no explosion at end if SURF_NOIMPACT, but still make the trail
+		if ( trace.surfaceFlags & SURF_NOIMPACT ) {
+			tent->s.eventParm = 255; // don't make the explosion at the end
+		} else {
+			tent->s.eventParm = DirToByte( trace.plane.normal );
+		}
+		tent->s.clientNum = ent->s.clientNum;
+		if ( g_railThroughWalls.integer ) {
+			tent->r.svFlags |= SVF_BROADCAST;
+		}
 	}
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
@@ -1261,8 +1263,10 @@ void G_StartKamikaze( gentity_t *ent ) {
 
 	if ( ent->client ) {
 		VectorCopy( ent->s.pos.trBase, snapped );
-	} else {
+	} else if ( ent->activator ) {
 		VectorCopy( ent->activator->s.pos.trBase, snapped );
+	} else {
+		VectorCopy( ent->r.currentOrigin, snapped );
 	}
 	SnapVector( snapped ); // save network bandwidth
 	G_SetOrigin( explosion, snapped );
@@ -1286,12 +1290,14 @@ void G_StartKamikaze( gentity_t *ent ) {
 		ent->s.eFlags &= ~EF_KAMIKAZE;
 		// nuke the guy that used it
 		G_Damage( ent, ent, ent, NULL, NULL, 100000, DAMAGE_NO_PROTECTION, MOD_KAMIKAZE );
-	} else {
+	} else if ( ent->activator ) {
 		if ( !strcmp( ent->activator->classname, "bodyque" ) ) {
 			explosion->activator = &g_entities[ent->activator->r.ownerNum];
 		} else {
 			explosion->activator = ent->activator;
 		}
+	} else {
+		explosion->activator = ent->parent;
 	}
 
 	// play global sound at all clients

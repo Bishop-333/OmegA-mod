@@ -995,6 +995,7 @@ void CG_RegisterWeapon( int weaponNum ) {
 
 		case WP_RAILGUN:
 			weaponInfo->readySound = trap_S_RegisterSound( "sound/weapons/railgun/rg_hum.wav", qfalse );
+			weaponInfo->firingSound = trap_S_RegisterSound( "sound/weapons/lightning/lg_hum.wav", qfalse );
 			weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/weapons/railgun/railgf1a.wav", qfalse );
 			cgs.media.railExplosionShader = trap_R_RegisterShader( "railExplosion" );
 			cgs.media.railRingsShader = trap_R_RegisterShader( "railDisc" );
@@ -1212,7 +1213,8 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	vec3_t forward;
 	vec3_t muzzlePoint, endPoint;
 
-	if ( cent->currentState.weapon != WP_LIGHTNING ) {
+	if ( cent->currentState.weapon != WP_LIGHTNING &&
+	     !( cgs.chaos && cent->currentState.weapon == WP_RAILGUN ) ) {
 		return;
 	}
 
@@ -1268,11 +1270,16 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	VectorMA( muzzlePoint, 14, forward, muzzlePoint );
 
 	// project forward by the lightning range
-	VectorMA( muzzlePoint, LIGHTNING_RANGE, forward, endPoint );
+	VectorMA( muzzlePoint, cent->currentState.weapon == WP_RAILGUN ? RAILGUN_RANGE : LIGHTNING_RANGE, forward, endPoint );
 
 	// see if it hit a wall
 	CG_Trace( &trace, muzzlePoint, vec3_origin, vec3_origin, endPoint,
-	          cent->currentState.number, MASK_SHOT );
+	          cent->currentState.number, cent->currentState.weapon == WP_RAILGUN ? CONTENTS_SOLID : MASK_SHOT );
+
+	if ( cent->currentState.weapon == WP_RAILGUN ) {
+		CG_RailTrail( &cgs.clientinfo[cent->currentState.clientNum], origin, trace.endpos );
+		return;
+	}
 
 	// this is the endpoint
 	VectorCopy( trace.endpos, beam.oldorigin );
@@ -1465,7 +1472,7 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	if ( !ps ) {
 		// add weapon ready sound
 		cent->pe.lightningFiring = qfalse;
-		if ( ( cent->currentState.eFlags & EF_FIRING ) && weapon->firingSound ) {
+		if ( ( cent->currentState.eFlags & EF_FIRING ) && weapon->firingSound && ( weaponNum != WP_RAILGUN || cgs.chaos ) ) {
 			// lightning gun and guantlet make a different sound when fire is held down
 			trap_S_AddLoopingSound( cent->currentState.number, cent->lerpOrigin, vec3_origin, weapon->firingSound );
 			cent->pe.lightningFiring = qtrue;
@@ -1526,7 +1533,7 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	}
 
 	// add the flash
-	if ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK ) && ( nonPredictedCent->currentState.eFlags & EF_FIRING ) ) {
+	if ( ( weaponNum == WP_LIGHTNING || weaponNum == WP_GAUNTLET || weaponNum == WP_GRAPPLING_HOOK || ( cgs.chaos && weaponNum == WP_RAILGUN ) ) && ( nonPredictedCent->currentState.eFlags & EF_FIRING ) ) {
 		// continuous flash
 	} else {
 		// impulse flash
@@ -2696,7 +2703,7 @@ void CG_FireWeapon( centity_t *cent ) {
 	cent->muzzleFlashTime = cg.time;
 
 	// lightning gun only does this this on initial press
-	if ( ent->weapon == WP_LIGHTNING ) {
+	if ( ent->weapon == WP_LIGHTNING || ( cgs.chaos && ent->weapon == WP_RAILGUN ) ) {
 		if ( cent->pe.lightningFiring ) {
 			return;
 		}

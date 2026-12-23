@@ -146,8 +146,29 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	ent->takedamage = qfalse;
 
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
+
+	// For cluster grenades
+	if ( !strcmp( ent->classname, "cgrenade1" ) || !strcmp( ent->classname, "cgrenade2" ) ) {
+		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
+
+		VectorSet( dir, 20, 20, 40 );
+		fire_grenade( ent->parent, origin, dir )->classname = classname;
+		VectorSet( dir, -20, 20, 40 );
+		fire_grenade( ent->parent, origin, dir )->classname = classname;
+		VectorSet( dir, 20, -20, 40 );
+		fire_grenade( ent->parent, origin, dir )->classname = classname;
+		VectorSet( dir, -20, -20, 40 );
+		fire_grenade( ent->parent, origin, dir )->classname = classname;
+	}
+
 	SnapVector( origin );
 	G_SetOrigin( ent, origin );
+
+	if ( g_chaos.integer && ent->s.weapon == WP_PROX_LAUNCHER ) {
+		G_StartKamikaze( ent );
+		G_FreeEntity( ent );
+		return;
+	}
 
 	// we don't have a valid direction, so just point straight up
 	dir[0] = dir[1] = 0;
@@ -175,12 +196,12 @@ ProximityMine_Explode
 ================
 */
 static void ProximityMine_Explode( gentity_t *mine ) {
-	G_ExplodeMissile( mine );
 	// if the prox mine has a trigger free it
 	if ( mine->activator ) {
 		G_FreeEntity( mine->activator );
 		mine->activator = NULL;
 	}
+	G_ExplodeMissile( mine );
 }
 
 /*
@@ -557,6 +578,21 @@ static void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		}
 	}
 
+	// For cluster grenades
+	if ( !strcmp( ent->classname, "cgrenade1" ) || !strcmp( ent->classname, "cgrenade2" ) ) {
+		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
+		vec3_t dir;
+
+		VectorSet( dir, 20, 20, 40 );
+		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
+		VectorSet( dir, -20, 20, 40 );
+		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
+		VectorSet( dir, 20, -20, 40 );
+		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
+		VectorSet( dir, -20, -20, 40 );
+		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
+	}
+
 	trap_LinkEntity( ent );
 }
 
@@ -616,7 +652,7 @@ void G_RunMissile( gentity_t *ent ) {
 					break;
 				}
 			} else if ( stuckIn->s.eType == ET_PUSH_TRIGGER ) {
-				if ( g_jumppadGrenades.integer && stuckIn->target && strcmp( ent->classname, "grenade" ) == 0 && ent->pushed_at + 200 <= level.time ) {
+				if ( g_jumppadGrenades.integer && stuckIn->target && ent->s.weapon == WP_GRENADE_LAUNCHER && ent->pushed_at + 200 <= level.time ) {
 					G_PushGrenade( ent, &tr2, stuckIn );
 					ent->pushed_at = level.time;
 					// make sure we don't impact
@@ -784,7 +820,7 @@ gentity_t *fire_grenade( gentity_t *self, vec3_t start, vec3_t dir ) {
 	VectorNormalizeFast( dir );
 
 	bolt = G_Spawn();
-	bolt->classname = "grenade";
+	bolt->classname = g_chaos.integer ? "cgrenade1" : "grenade";
 	bolt->nextthink = level.time + 2500;
 	bolt->think = G_ExplodeMissile;
 	bolt->s.eType = ET_MISSILE;

@@ -48,6 +48,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define ITEM_RADIUS 15 // item sizes are needed for client side pickup detection
 
 #define LIGHTNING_RANGE 768
+#define RAILGUN_RANGE 8192
 
 #define RAIL_RELOAD_FAST 800
 
@@ -321,12 +322,12 @@ typedef enum {
 #define EF_NODRAW 0x00000080 // may have an event, but no model (unspawned items)
 #define EF_FIRING 0x00000100 // for lightning gun
 #define EF_KAMIKAZE 0x00000200
-#define EF_MOVER_STOP 0x00000400    // will push otherwise
-#define EF_SPEAK 0x00000800         // draw a speaker sprite
-#define EF_TALK 0x00001000          // draw a talk balloon
-#define EF_CONNECTION 0x00002000    // draw a connection trouble sprite
-#define EF_VOTED 0x00004000         // already cast a vote
-#define EF_TEAMVOTED 0x00008000     // already cast a team vote
+#define EF_MOVER_STOP 0x00000400 // will push otherwise
+#define EF_SPEAK 0x00000800      // draw a speaker sprite
+#define EF_TALK 0x00001000       // draw a talk balloon
+#define EF_CONNECTION 0x00002000 // draw a connection trouble sprite
+#define EF_VOTED 0x00004000      // already cast a vote
+#define EF_TEAMVOTED 0x00008000  // already cast a team vote
 
 #define REWARD_SPRITE_TIME 2000
 

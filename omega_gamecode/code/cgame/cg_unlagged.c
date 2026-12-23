@@ -65,14 +65,14 @@ void CG_PredictWeaponEffects( centity_t *cent ) {
 	VectorMA( muzzlePoint, 14, forward, muzzlePoint );
 
 	// was it a rail attack?
-	if ( ent->weapon == WP_RAILGUN ) {
+	if ( ent->weapon == WP_RAILGUN && !cgs.chaos ) {
 		// do we have it on for the rail gun?
 		if ( cg_delag.integer & 1 || cg_delag.integer & 16 ) {
 			trace_t trace;
 			vec3_t endPoint;
 
 			// trace forward
-			VectorMA( muzzlePoint, 8192, forward, endPoint );
+			VectorMA( muzzlePoint, RAILGUN_RANGE, forward, endPoint );
 
 			// find the rail's end point
 			CG_Trace( &trace, muzzlePoint, vec3_origin, vec3_origin, endPoint, cg.predictedPlayerState.clientNum, CONTENTS_SOLID );

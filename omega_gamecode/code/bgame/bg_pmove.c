@@ -1856,7 +1856,7 @@ static void PM_Weapon( void ) {
 	}
 
 	// take an ammo away if not infinite, 999 or up
-	if ( !( pm->ps->ammo[pm->ps->weapon] == -1 || pm->ps->ammo[pm->ps->weapon] >= 999 ) ) {
+	if ( !( pm->ps->ammo[pm->ps->weapon] == -1 || pm->ps->ammo[pm->ps->weapon] >= 999 ) && !pm->chaos ) {
 		pm->ps->ammo[pm->ps->weapon]--;
 	}
 
@@ -1866,44 +1866,52 @@ static void PM_Weapon( void ) {
 	switch ( pm->ps->weapon ) {
 		default:
 		case WP_GAUNTLET:
-			addTime = 400 - pm->chaos * 400;
+			addTime = 400;
 			break;
 		case WP_LIGHTNING:
-			addTime = 50 - pm->chaos * 50;
+			addTime = 50;
 			break;
 		case WP_SHOTGUN:
-			addTime = 1000 - pm->chaos * 1000;
+			addTime = 1000;
 			break;
 		case WP_MACHINEGUN:
-			addTime = 100 - pm->chaos * 100;
+			addTime = 100;
 			break;
 		case WP_GRENADE_LAUNCHER:
-			addTime = 800 - pm->chaos * 700;
+			addTime = 800;
 			break;
 		case WP_ROCKET_LAUNCHER:
-			addTime = 1600 - pm->rocketFireRate - pm->chaos * 700;
+			addTime = 1600 - pm->rocketFireRate;
 			break;
 		case WP_PLASMAGUN:
-			addTime = 100 - pm->chaos * 100;
+			addTime = 100;
 			break;
 		case WP_RAILGUN:
-			addTime = 3000 - pm->railgunFireRate - pm->chaos * 1500;
+			addTime = 3000 - pm->railgunFireRate;
 			break;
 		case WP_BFG:
-			addTime = 200 - pm->chaos * 150;
+			addTime = 200;
 			break;
 		case WP_GRAPPLING_HOOK:
 			addTime = 400;
 			break;
 		case WP_NAILGUN:
-			addTime = 1000 - pm->chaos * 900;
+			addTime = 1000;
 			break;
 		case WP_PROX_LAUNCHER:
-			addTime = 800 - pm->chaos * 500;
+			addTime = 800;
 			break;
 		case WP_CHAINGUN:
-			addTime = 30 - pm->chaos * 30;
+			addTime = 30;
 			break;
+	}
+
+	if ( pm->chaos ) {
+		if ( pm->ps->weapon == WP_SHOTGUN || pm->ps->weapon == WP_RAILGUN ) {
+			addTime = 50;
+		} else if ( pm->ps->weapon != WP_GRENADE_LAUNCHER && pm->ps->weapon != WP_GRAPPLING_HOOK && pm->ps->weapon != WP_PROX_LAUNCHER ) {
+			addTime /= 10;
+		}
 	}
 
 	if ( bg_itemlist[pm->ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_SCOUT ) {
