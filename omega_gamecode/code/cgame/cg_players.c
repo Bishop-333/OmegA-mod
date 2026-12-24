@@ -407,12 +407,16 @@ static qboolean CG_FindClientModelFile( char *filename, int length, clientInfo_t
 
 	if ( BG_IsTeamGametype( cgs.gametype ) ) {
 		switch ( ci->team ) {
+			case TEAM_RED: {
+				team = "red";
+				break;
+			}
 			case TEAM_BLUE: {
 				team = "blue";
 				break;
 			}
 			default: {
-				team = "red";
+				team = "default";
 				break;
 			}
 		}
