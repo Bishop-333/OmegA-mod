@@ -1909,7 +1909,7 @@ static void PM_Weapon( void ) {
 	if ( pm->chaos ) {
 		if ( pm->ps->weapon == WP_SHOTGUN || pm->ps->weapon == WP_RAILGUN ) {
 			addTime = 50;
-		} else if ( pm->ps->weapon != WP_GAUNTLET && pm->ps->weapon != WP_GRENADE_LAUNCHER && pm->ps->weapon != WP_LIGHTNING && pm->ps->weapon != WP_PLASMAGUN && pm->ps->weapon != WP_GRAPPLING_HOOK && pm->ps->weapon != WP_PROX_LAUNCHER ) {
+		} else if ( pm->ps->weapon != WP_GAUNTLET && pm->ps->weapon != WP_GRENADE_LAUNCHER && pm->ps->weapon != WP_ROCKET_LAUNCHER && pm->ps->weapon != WP_LIGHTNING && pm->ps->weapon != WP_PLASMAGUN && pm->ps->weapon != WP_GRAPPLING_HOOK && pm->ps->weapon != WP_PROX_LAUNCHER ) {
 			addTime /= 10;
 		}
 	}

@@ -498,6 +498,46 @@ ROCKET
 
 /*
 ======================
+Weapon_RocketLauncher_SpreadFire
+======================
+*/
+static void Weapon_RocketLauncher_SpreadFire( gentity_t *ent ) {
+	gentity_t *m;
+	gclient_t *client;
+	vec3_t newforward;
+	vec3_t angles;
+
+	client = ent->client;
+
+	// First shot, slightly to the right
+	AngleVectors( client->ps.viewangles, s_forward, s_right, NULL );
+	VectorMA( s_forward, 0.1f, s_right, newforward );
+	VectorNormalize( newforward );
+	vectoangles( newforward, angles );
+
+	AngleVectors( angles, s_forward, s_right, s_up );
+	CalcMuzzlePoint( ent, s_forward, s_right, s_up, muzzle );
+
+	m = fire_rocket( ent, muzzle, s_forward );
+	m->damage *= s_quadFactor;
+	m->splashDamage *= s_quadFactor;
+
+	// Second shot, slightly to the left
+	AngleVectors( client->ps.viewangles, s_forward, s_right, NULL );
+	VectorMA( s_forward, -0.1f, s_right, newforward );
+	VectorNormalize( newforward );
+	vectoangles( newforward, angles );
+
+	AngleVectors( angles, s_forward, s_right, s_up );
+	CalcMuzzlePoint( ent, s_forward, s_right, s_up, muzzle );
+
+	m = fire_rocket( ent, muzzle, s_forward );
+	m->damage *= s_quadFactor;
+	m->splashDamage *= s_quadFactor;
+}
+
+/*
+======================
 Weapon_RocketLauncher_Fire
 ======================
 */
@@ -507,6 +547,10 @@ static void Weapon_RocketLauncher_Fire( gentity_t *ent ) {
 	m = fire_rocket( ent, muzzle, s_forward );
 	m->damage *= s_quadFactor;
 	m->splashDamage *= s_quadFactor;
+
+	if ( g_chaos.integer ) {
+		Weapon_RocketLauncher_SpreadFire( ent );
+	}
 
 	//	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
 }
