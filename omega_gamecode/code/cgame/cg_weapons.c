@@ -58,12 +58,13 @@ static void CG_MachineGunEjectBrass( centity_t *cent ) {
 
 	offset[0] = 8;
 	offset[1] = -4;
-	offset[2] = 24;
+	offset[2] = 0;
 
 	xoffset[0] = offset[0] * v[0][0] + offset[1] * v[1][0] + offset[2] * v[2][0];
 	xoffset[1] = offset[0] * v[0][1] + offset[1] * v[1][1] + offset[2] * v[2][1];
 	xoffset[2] = offset[0] * v[0][2] + offset[1] * v[1][2] + offset[2] * v[2][2];
 	VectorAdd( cent->lerpOrigin, xoffset, re->origin );
+	re->origin[2] += 24;
 
 	VectorCopy( re->origin, le->pos.trBase );
 
@@ -141,12 +142,13 @@ static void CG_ShotgunEjectBrass( centity_t *cent ) {
 
 		offset[0] = 8;
 		offset[1] = 0;
-		offset[2] = 24;
+		offset[2] = 0;
 
 		xoffset[0] = offset[0] * v[0][0] + offset[1] * v[1][0] + offset[2] * v[2][0];
 		xoffset[1] = offset[0] * v[0][1] + offset[1] * v[1][1] + offset[2] * v[2][1];
 		xoffset[2] = offset[0] * v[0][2] + offset[1] * v[1][2] + offset[2] * v[2][2];
 		VectorAdd( cent->lerpOrigin, xoffset, re->origin );
+		re->origin[2] += 24;
 		VectorCopy( re->origin, le->pos.trBase );
 		if ( CG_PointContents( re->origin, -1 ) & CONTENTS_WATER ) {
 			waterScale = 0.10f;
@@ -197,12 +199,13 @@ static void CG_NailgunEjectBrass( centity_t *cent ) {
 
 	offset[0] = 0;
 	offset[1] = -12;
-	offset[2] = 24;
+	offset[2] = 0;
 
 	xoffset[0] = offset[0] * v[0][0] + offset[1] * v[1][0] + offset[2] * v[2][0];
 	xoffset[1] = offset[0] * v[0][1] + offset[1] * v[1][1] + offset[2] * v[2][1];
 	xoffset[2] = offset[0] * v[0][2] + offset[1] * v[1][2] + offset[2] * v[2][2];
 	VectorAdd( cent->lerpOrigin, xoffset, origin );
+	origin[2] += 24;
 
 	VectorSet( up, 0, 0, 64 );
 
