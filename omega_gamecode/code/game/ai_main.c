@@ -978,6 +978,7 @@ BotAISetupClient
 */
 int BotAISetupClient( int client, struct bot_settings_s *settings, qboolean restart ) {
 	char filename[144], name[144], gender[144];
+	char userinfo[MAX_INFO_STRING];
 	bot_state_t *bs;
 	int errnum;
 	//KK-OAX Changed to Tremulous's BG_Alloc
@@ -1050,6 +1051,10 @@ int BotAISetupClient( int client, struct bot_settings_s *settings, qboolean rest
 		trap_BotSetChatGender( bs->cs, CHAT_GENDERMALE );
 	else
 		trap_BotSetChatGender( bs->cs, CHAT_GENDERLESS );
+
+	//set the chat name
+	trap_GetUserinfo( client, userinfo, sizeof( userinfo ) );
+	trap_BotSetChatName( bs->cs, Info_ValueForKey( userinfo, "name" ), client );
 
 	bs->inuse = qtrue;
 	bs->client = client;
