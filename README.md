@@ -43,7 +43,6 @@ It integrates improvements from different projects like [Ratmod](https://github.
 | `g_grenadeSpeed` / `g_rocketSpeed` | Configures projectile velocity. |
 | `g_railgunFireRate` / `g_rocketFireRate` | Configures weapon fire rate. |
 | `g_guidedRockets` | Enables guided missiles when you hold the attack button. |
-| `g_plasmaBounce` | Enables plasma orbs bouncing off walls instead of exploding on impact. |
 | `g_railJump` | Allows railgun jumping. |
 | `g_teleportMissiles` | Enables projectiles teleporting through portals. |
 

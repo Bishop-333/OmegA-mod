@@ -48,12 +48,11 @@ GAME OPTIONS MENU
 #define ID_LEAVE_CORPSE 135
 #define ID_NO_INVIS_WALLS 136
 #define ID_OVERBOUNCE 137
-#define ID_PLASMA_BOUNCE 138
-#define ID_PROPHUNT 139
-#define ID_RAIL_THROUGH_WALLS 140
-#define ID_SLICK_GROUND 141
-#define ID_SPECTATE_ON_DEATH 142
-#define ID_WALLJUMP 143
+#define ID_PROPHUNT 138
+#define ID_RAIL_THROUGH_WALLS 139
+#define ID_SLICK_GROUND 140
+#define ID_SPECTATE_ON_DEATH 141
+#define ID_WALLJUMP 142
 
 typedef struct {
 	menuframework_s menu;
@@ -72,7 +71,6 @@ typedef struct {
 	menuradiobutton_s leaveCorpse;
 	menuradiobutton_s noInvisWalls;
 	menuradiobutton_s overbounce;
-	menuradiobutton_s plasmaBounce;
 	menuradiobutton_s prophunt;
 	menuradiobutton_s railThroughWalls;
 	menuradiobutton_s slickGround;
@@ -176,14 +174,6 @@ static void MutatorsOptions_Event( void *ptr, int notification ) {
 			}
 			break;
 
-		case ID_PLASMA_BOUNCE:
-			if ( mutatorsOptions_s.plasmaBounce.curvalue ) {
-				trap_Cvar_SetValue( "g_plasmaBounce", 1 );
-			} else {
-				trap_Cvar_SetValue( "g_plasmaBounce", 0 );
-			}
-			break;
-
 		case ID_PROPHUNT:
 			if ( mutatorsOptions_s.prophunt.curvalue ) {
 				trap_Cvar_SetValue( "g_prophunt", 1 );
@@ -268,7 +258,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.framer.width = 256;
 	mutatorsOptions_s.framer.height = 334;
 
-	y = 240 - 7.5 * ( BIGCHAR_HEIGHT + 2 );
+	y = 240 - 7 * ( BIGCHAR_HEIGHT + 2 );
 	mutatorsOptions_s.aircontrol.generic.type = MTYPE_RADIOBUTTON;
 	mutatorsOptions_s.aircontrol.generic.name = "Air Control:";
 	mutatorsOptions_s.aircontrol.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -359,15 +349,6 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.overbounce.generic.y = y;
 
 	y += BIGCHAR_HEIGHT + 2;
-	mutatorsOptions_s.plasmaBounce.generic.type = MTYPE_RADIOBUTTON;
-	mutatorsOptions_s.plasmaBounce.generic.name = "Plasma Bounce:";
-	mutatorsOptions_s.plasmaBounce.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	mutatorsOptions_s.plasmaBounce.generic.callback = MutatorsOptions_Event;
-	mutatorsOptions_s.plasmaBounce.generic.id = ID_PLASMA_BOUNCE;
-	mutatorsOptions_s.plasmaBounce.generic.x = MUTATORS_X_POS;
-	mutatorsOptions_s.plasmaBounce.generic.y = y;
-
-	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.prophunt.generic.type = MTYPE_RADIOBUTTON;
 	mutatorsOptions_s.prophunt.generic.name = "Prop Hunt:";
 	mutatorsOptions_s.prophunt.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -438,7 +419,6 @@ static void MutatorsOptions_MenuInit( void ) {
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.leaveCorpse );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.noInvisWalls );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.overbounce );
-	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.plasmaBounce );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.prophunt );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.railThroughWalls );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.slickGround );
@@ -457,7 +437,6 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.leaveCorpse.curvalue = trap_Cvar_VariableValue( "g_leaveCorpse" );
 	mutatorsOptions_s.noInvisWalls.curvalue = trap_Cvar_VariableValue( "g_noInvisWalls" );
 	mutatorsOptions_s.overbounce.curvalue = trap_Cvar_VariableValue( "pmove_overbounce" );
-	mutatorsOptions_s.plasmaBounce.curvalue = trap_Cvar_VariableValue( "g_plasmaBounce" );
 	mutatorsOptions_s.prophunt.curvalue = trap_Cvar_VariableValue( "g_prophunt" );
 	mutatorsOptions_s.railThroughWalls.curvalue = trap_Cvar_VariableValue( "g_railThroughWalls" );
 	mutatorsOptions_s.slickGround.curvalue = trap_Cvar_VariableValue( "g_slickGround" );
