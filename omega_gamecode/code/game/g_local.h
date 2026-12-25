@@ -400,6 +400,7 @@ struct gclient_s {
 	qboolean fireHeld;     // used for hook
 	gentity_t *hook;       // grapple hook if out
 	gentity_t *lasersight; // lasersight OR flashlight if in use
+	gentity_t *grabbedTarget;
 	qboolean hookhasbeenfired;
 
 	int switchTeamTime; // time the player switched teams
@@ -790,6 +791,7 @@ qboolean CheckGauntletAttack( gentity_t *ent );
 void Weapon_GrapplingHook_Fire( gentity_t *ent );
 void Weapon_HookFree( gentity_t *ent );
 void Weapon_HookThink( gentity_t *ent );
+void Weapon_LightningGrab( gentity_t *ent );
 void Laser_Gen( gentity_t *ent, int type );
 void Laser_Think( gentity_t *self );
 

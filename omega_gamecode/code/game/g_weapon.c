@@ -784,6 +784,43 @@ LIGHTNING GUN
 
 /*
 ======================
+Weapon_LightningGrab
+======================
+*/
+void Weapon_LightningGrab( gentity_t *ent ) {
+	trace_t tr;
+	vec3_t end;
+	gentity_t *target = ent->client->grabbedTarget;
+
+	if ( ent->client->ps.pm_type != PM_NORMAL || ent->client->ps.weapon != WP_LIGHTNING ||
+	     !target->inuse || target->client->ps.pm_type != PM_NORMAL ) {
+		ent->client->grabbedTarget = NULL;
+		return;
+	}
+
+	// set aiming directions
+	AngleVectors( ent->client->ps.viewangles, s_forward, s_right, s_up );
+
+	if ( ent->client->pers.cmd.buttons & BUTTON_ATTACK ) {
+		CalcMuzzlePoint( ent, s_forward, s_right, s_up, muzzle );
+		VectorMA( muzzle, LIGHTNING_RANGE / 4, s_forward, end );
+		trap_Trace( &tr, muzzle, target->r.mins, target->r.maxs, end, ent->s.number, CONTENTS_SOLID | CONTENTS_PLAYERCLIP );
+		VectorSubtract( tr.endpos, target->r.currentOrigin, end );
+		VectorScale( end, 10, target->client->ps.velocity );
+	} else {
+		VectorScale( s_forward, g_knockback.value, target->client->ps.velocity );
+		target->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
+		target->client->ps.pm_time = FRAMETIME;
+		ent->client->grabbedTarget = NULL;
+	}
+
+	target->client->ps.groundEntityNum = ENTITYNUM_NONE;
+	target->client->lastSentFlying = ent->s.number;
+	target->client->lastSentFlyingTime = level.time;
+}
+
+/*
+======================
 Weapon_LightningFire
 ======================
 */
@@ -793,6 +830,10 @@ static void Weapon_LightningFire( gentity_t *ent ) {
 	vec3_t impactpoint, bouncedir;
 	gentity_t *traceEnt, *tent;
 	int damage, i, passent;
+
+	if ( ent->client->grabbedTarget ) {
+		return;
+	}
 
 	damage = g_lightningDamage.integer * s_quadFactor;
 
@@ -844,6 +885,10 @@ static void Weapon_LightningFire( gentity_t *ent ) {
 				}
 				continue;
 			} else {
+				if ( g_chaos.integer && traceEnt->client && traceEnt->health > 0 && ( !OnSameTeam( ent, traceEnt ) || g_friendlyFire.integer ) ) {
+					ent->client->grabbedTarget = traceEnt;
+					return;
+				}
 				if ( LogAccuracyHit( traceEnt, ent ) ) {
 					ent->client->accuracy_hits++;
 					ent->client->accuracy[WP_LIGHTNING][1]++;

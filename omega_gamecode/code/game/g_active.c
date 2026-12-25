@@ -1301,6 +1301,10 @@ static void ClientThink_real( gentity_t *ent ) {
 		Weapon_HookFree( client->hook );
 	}
 
+	if ( client->grabbedTarget ) {
+		Weapon_LightningGrab( ent );
+	}
+
 	// set up for pmove
 	oldEventSequence = client->ps.eventSequence;
 
