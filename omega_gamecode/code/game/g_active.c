@@ -1295,6 +1295,11 @@ static void ClientThink_real( gentity_t *ent ) {
 		client->ps.speed *= 1.3;
 	}
 
+	if ( g_chaos.integer && client->ps.weapon == WP_GAUNTLET &&
+	     !( ucmd->buttons & BUTTON_TALK ) && ( ucmd->buttons & BUTTON_ATTACK ) ) {
+		client->ps.speed *= 2;
+	}
+
 	// Let go of the hook if we aren't firing
 	if ( !client->hookhasbeenfired && client->ps.weapon == WP_GRAPPLING_HOOK &&
 	     client->hook && !( ucmd->buttons & BUTTON_ATTACK ) ) {
