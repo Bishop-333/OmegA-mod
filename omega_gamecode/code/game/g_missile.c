@@ -151,13 +151,11 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	if ( !strcmp( ent->classname, "cgrenade1" ) || !strcmp( ent->classname, "cgrenade2" ) ) {
 		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
 
-		VectorSet( dir, 20, 20, 40 );
+		VectorSet( dir, 28, 0, 40 );
 		fire_grenade( ent->parent, origin, dir )->classname = classname;
-		VectorSet( dir, -20, 20, 40 );
+		VectorSet( dir, -14, 24, 40 );
 		fire_grenade( ent->parent, origin, dir )->classname = classname;
-		VectorSet( dir, 20, -20, 40 );
-		fire_grenade( ent->parent, origin, dir )->classname = classname;
-		VectorSet( dir, -20, -20, 40 );
+		VectorSet( dir, -14, -24, 40 );
 		fire_grenade( ent->parent, origin, dir )->classname = classname;
 	}
 
@@ -583,13 +581,11 @@ static void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
 		vec3_t dir;
 
-		VectorSet( dir, 20, 20, 40 );
+		VectorSet( dir, 28, 0, 40 );
 		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
-		VectorSet( dir, -20, 20, 40 );
+		VectorSet( dir, -14, 24, 40 );
 		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
-		VectorSet( dir, 20, -20, 40 );
-		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
-		VectorSet( dir, -20, -20, 40 );
+		VectorSet( dir, -14, -24, 40 );
 		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
 	}
 
