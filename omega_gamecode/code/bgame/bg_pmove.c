@@ -1875,7 +1875,7 @@ static void PM_Weapon( void ) {
 			addTime = 1000;
 			break;
 		case WP_MACHINEGUN:
-			addTime = 100;
+			addTime = pm->chaos ? 50 : 100;
 			break;
 		case WP_GRENADE_LAUNCHER:
 			addTime = 800;
@@ -1887,7 +1887,7 @@ static void PM_Weapon( void ) {
 			addTime = 100;
 			break;
 		case WP_RAILGUN:
-			addTime = 3000 - pm->railgunFireRate;
+			addTime = pm->chaos ? 50 : 3000 - pm->railgunFireRate;
 			break;
 		case WP_BFG:
 			addTime = 200;
@@ -1902,16 +1902,8 @@ static void PM_Weapon( void ) {
 			addTime = 800;
 			break;
 		case WP_CHAINGUN:
-			addTime = 30;
+			addTime = pm->chaos ? 15 : 30;
 			break;
-	}
-
-	if ( pm->chaos ) {
-		if ( pm->ps->weapon == WP_RAILGUN ) {
-			addTime = 50;
-		} else if ( pm->ps->weapon != WP_GAUNTLET && pm->ps->weapon != WP_SHOTGUN && pm->ps->weapon != WP_GRENADE_LAUNCHER && pm->ps->weapon != WP_ROCKET_LAUNCHER && pm->ps->weapon != WP_LIGHTNING && pm->ps->weapon != WP_PLASMAGUN && pm->ps->weapon != WP_BFG && pm->ps->weapon != WP_GRAPPLING_HOOK && pm->ps->weapon != WP_PROX_LAUNCHER ) {
-			addTime /= 10;
-		}
 	}
 
 	if ( bg_itemlist[pm->ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_SCOUT ) {

@@ -930,7 +930,7 @@ static void G_GuideMissile( gentity_t *missile ) {
 	VectorCopy( missile->r.currentOrigin, missile->s.pos.trBase );
 
 	missile->s.pos.trType = TR_LINEAR;
-	missile->s.pos.trTime = level.time - 50;
+	missile->s.pos.trTime = level.time;
 
 	VectorSubtract( muzzle, missile->r.currentOrigin, muzzle );
 
@@ -943,7 +943,7 @@ static void G_GuideMissile( gentity_t *missile ) {
 	VectorCopy( forward, missile->s.pos.trDelta );
 	vectoangles( muzzle, missile->s.angles );
 	SnapVector( missile->s.pos.trDelta );
-	missile->nextthink = level.time + FRAMETIME;
+	missile->nextthink = level.time + 1000 / sv_fps.integer;
 }
 
 /*
@@ -959,7 +959,7 @@ gentity_t *fire_rocket( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt = G_Spawn();
 	bolt->classname = "rocket";
 	if ( g_guidedRockets.integer ) {
-		bolt->nextthink = level.time + FRAMETIME;
+		bolt->nextthink = level.time + 1000 / sv_fps.integer;
 		bolt->think = G_GuideMissile;
 	} else {
 		bolt->nextthink = level.time + 15000;
@@ -1054,6 +1054,82 @@ gentity_t *fire_grapple( gentity_t *self, vec3_t start, vec3_t dir ) {
 
 /*
 =================
+G_HomingNail
+=================
+*/
+static void G_HomingNail( gentity_t *ent ) {
+	gentity_t *target, *tent;
+	float targetlength, tentlength, speed;
+	int i;
+	vec3_t tentdir, targetdir, forward, midbody;
+	trace_t tr;
+
+	if ( level.time >= ent->timestamp ) {
+		G_ExplodeMissile( ent );
+		return;
+	}
+
+	target = NULL;
+	targetlength = LIGHTNING_RANGE;
+	speed = VectorNormalize2( ent->s.pos.trDelta, forward );
+	for ( i = 0; i < level.maxclients; i++ ) {
+		tent = &g_entities[i];
+
+		if ( !tent->inuse ) {
+			continue;
+		}
+		if ( tent == ent->parent ) {
+			continue;
+		}
+		if ( OnSameTeam( tent, ent->parent ) ) {
+			continue;
+		}
+
+		// Aim for the body, not the feet
+		midbody[0] = tent->r.currentOrigin[0] + ( tent->r.mins[0] + tent->r.maxs[0] ) * 0.5f;
+		midbody[1] = tent->r.currentOrigin[1] + ( tent->r.mins[1] + tent->r.maxs[1] ) * 0.5f;
+		midbody[2] = tent->r.currentOrigin[2] + ( tent->r.mins[2] + tent->r.maxs[2] ) * 0.5f;
+
+		VectorSubtract( midbody, ent->r.currentOrigin, tentdir );
+		tentlength = VectorLength( tentdir );
+		if ( tentlength > targetlength ) {
+			continue;
+		}
+
+		tentdir[0] /= tentlength;
+		tentdir[1] /= tentlength;
+		tentdir[2] /= tentlength;
+		if ( DotProduct( forward, tentdir ) < 0.5f ) {
+			continue;
+		}
+
+		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, tent->r.currentOrigin, ENTITYNUM_NONE, MASK_SHOT );
+
+		if ( tent != &g_entities[tr.entityNum] ) {
+			continue;
+		}
+
+		target = tent;
+		targetlength = tentlength;
+		VectorCopy( tentdir, targetdir );
+	}
+
+	ent->nextthink = level.time + 1000 / sv_fps.integer;
+
+	if ( !target ) {
+		return;
+	}
+
+	VectorMA( forward, ( speed / sv_fps.integer ) / ( LIGHTNING_RANGE / 3.0f ), targetdir, targetdir );
+	VectorNormalize( targetdir );
+	ent->s.pos.trTime = level.time;
+	VectorCopy( ent->r.currentOrigin, ent->s.pos.trBase );
+	VectorScale( targetdir, speed, ent->s.pos.trDelta );
+	SnapVector( ent->s.pos.trDelta );
+}
+
+/*
+=================
 fire_nail
 =================
 */
@@ -1066,8 +1142,14 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 
 	bolt = G_Spawn();
 	bolt->classname = "nail";
-	bolt->nextthink = level.time + 10000;
-	bolt->think = G_ExplodeMissile;
+	if ( g_chaos.integer ) {
+		bolt->nextthink = level.time + 1;
+		bolt->think = G_HomingNail;
+		bolt->timestamp = level.time + 10000;
+	} else {
+		bolt->nextthink = level.time + 10000;
+		bolt->think = G_ExplodeMissile;
+	}
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_NAILGUN;

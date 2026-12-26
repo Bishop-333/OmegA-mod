@@ -325,7 +325,7 @@ typedef struct {
 
 //unlagged - backward reconciliation #1
 // the size of history we'll keep
-#define NUM_CLIENT_HISTORY 17
+#define NUM_CLIENT_HISTORY 22
 
 // everything we need to know to backward reconcile
 typedef struct {

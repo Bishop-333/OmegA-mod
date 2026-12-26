@@ -35,7 +35,7 @@ void G_ResetHistory( gentity_t *ent ) {
 
 	// fill up the history with data (assume the current position)
 	ent->client->historyHead = NUM_CLIENT_HISTORY - 1;
-	for ( i = ent->client->historyHead, time = level.time; i >= 0; i--, time -= 50 ) {
+	for ( i = ent->client->historyHead, time = level.time; i >= 0; i--, time -= 1000 / sv_fps.integer ) {
 		VectorCopy( ent->r.mins, ent->client->history[i].mins );
 		VectorCopy( ent->r.maxs, ent->client->history[i].maxs );
 		VectorCopy( ent->r.currentOrigin, ent->client->history[i].currentOrigin );

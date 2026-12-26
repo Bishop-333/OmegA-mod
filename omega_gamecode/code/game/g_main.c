@@ -2010,6 +2010,10 @@ void G_RunFrame( int levelTime ) {
 			continue;
 		}
 
+		if ( ent->s.eType == ET_MISSILE ) {
+			continue;
+		}
+
 		G_RunThink( ent );
 	}
 
