@@ -866,6 +866,9 @@ static void CG_AddSpriteExplosion( localEntity_t *le ) {
 
 	re.reType = RT_SPRITE;
 	re.radius = 42 * ( 1.0f - c ) + 30;
+	if ( cgs.chaos && re.customShader == cgs.media.bfgExplosionShader ) {
+		re.radius *= 3.0f;
+	}
 
 	if ( intShaderTime )
 		trap_R_AddRefEntityToScene2( &re );

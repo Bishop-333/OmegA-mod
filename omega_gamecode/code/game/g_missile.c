@@ -879,7 +879,7 @@ gentity_t *fire_bfg( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->parent = self;
 	bolt->damage = 100;
 	bolt->splashDamage = 100;
-	bolt->splashRadius = 120;
+	bolt->splashRadius = g_chaos.integer ? 360 : 120;
 	bolt->methodOfDeath = MOD_BFG;
 	bolt->splashMethodOfDeath = MOD_BFG_SPLASH;
 	bolt->clipmask = MASK_SHOT;

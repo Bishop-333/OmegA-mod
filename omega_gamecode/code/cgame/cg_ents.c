@@ -661,6 +661,13 @@ static void CG_Missile( centity_t *cent ) {
 		}
 	}
 
+	if ( cgs.chaos && s1->weapon == WP_BFG ) {
+		VectorScale( ent.axis[0], 3.0f, ent.axis[0] );
+		VectorScale( ent.axis[1], 3.0f, ent.axis[1] );
+		VectorScale( ent.axis[2], 3.0f, ent.axis[2] );
+		ent.nonNormalizedAxes = qtrue;
+	}
+
 	// add to refresh list, possibly with quad glow
 	CG_AddRefEntityWithPowerups( &ent, s1, TEAM_FREE, qtrue, cent->currentState.number );
 }
