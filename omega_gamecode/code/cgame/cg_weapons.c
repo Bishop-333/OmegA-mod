@@ -3204,7 +3204,7 @@ hit splashes
 //unlagged - attack prediction
 // made this non-static for access from cg_unlagged.c
 void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum ) {
-	int i;
+	int i, count;
 	float r, u;
 	vec3_t end;
 	vec3_t forward, right, up;
@@ -3217,7 +3217,8 @@ void CG_ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, int otherEntNum
 	CrossProduct( forward, right, up );
 
 	// generate the "random" spread pattern
-	for ( i = 0; i < DEFAULT_SHOTGUN_COUNT; i++ ) {
+	count = cgs.chaos ? DEFAULT_SHOTGUN_COUNT * 3 : DEFAULT_SHOTGUN_COUNT;
+	for ( i = 0; i < count; i++ ) {
 		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
 		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
 		VectorMA( origin, 8192 * 16, forward, end );

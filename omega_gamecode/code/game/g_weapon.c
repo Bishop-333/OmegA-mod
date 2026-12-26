@@ -31,7 +31,7 @@ static vec3_t muzzle;
 static vec3_t muzzle_origin; // for hitscan weapon trace
 
 #define NUM_NAILSHOTS 15
-#define MAX_SHOTGUN_COUNT 32
+#define MAX_SHOTGUN_COUNT 64
 
 static gentity_t *oldTarg[MAX_SHOTGUN_COUNT], *oldAttacker;
 int countTarg;
@@ -388,7 +388,7 @@ ShotgunPattern
 ======================
 */
 static void ShotgunPattern( const vec3_t origin, const vec3_t origin2, int seed, gentity_t *ent ) {
-	int i;
+	int i, count;
 	float r, u;
 	vec3_t end;
 	vec3_t forward, right, up;
@@ -414,7 +414,8 @@ static void ShotgunPattern( const vec3_t origin, const vec3_t origin2, int seed,
 	//unlagged - backward reconciliation #2
 
 	// generate the "random" spread pattern
-	for ( i = 0; i < DEFAULT_SHOTGUN_COUNT; i++ ) {
+	count = g_chaos.integer ? DEFAULT_SHOTGUN_COUNT * 3 : DEFAULT_SHOTGUN_COUNT;
+	for ( i = 0; i < count; i++ ) {
 		r = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
 		u = Q_crandom( &seed ) * DEFAULT_SHOTGUN_SPREAD * 16;
 		VectorMA( origin, ( 8192.0f * 16.0f ), forward, end );
@@ -459,6 +460,14 @@ static void weapon_supershotgun_fire( gentity_t *ent ) {
 	tent->s.otherEntityNum = ent->s.number;
 
 	ShotgunPattern( muzzle_origin, tent->s.origin2, tent->s.eventParm, ent );
+
+	if ( g_chaos.integer ) {
+		VectorMA( ent->client->ps.velocity, -g_knockback.value * 0.25f, s_forward, ent->client->ps.velocity );
+		if ( !ent->client->ps.pm_time ) {
+			ent->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
+			ent->client->ps.pm_time = 100;
+		}
+	}
 }
 
 /*

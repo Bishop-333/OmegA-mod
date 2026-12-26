@@ -1215,6 +1215,9 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_
 	}
 
 	knockback = damage;
+	if ( g_chaos.integer && mod == MOD_SHOTGUN ) {
+		knockback *= 6;
+	}
 	if ( knockback > 200 ) {
 		knockback = 200;
 	}
