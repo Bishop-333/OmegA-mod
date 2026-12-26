@@ -44,18 +44,14 @@ SOUND OPTIONS MENU
 #define ID_EFFECTSVOLUME 14
 #define ID_MUSICVOLUME 15
 #define ID_WORLDVOLUME 16
-#define ID_QUALITY 17
-//Sago: Here I do some stuff!
-#define ID_OPENAL 19
-#define ID_CHATBEEP 20
-#define ID_TEAMCHATBEEP 21
-#define ID_HITSOUND 22
-#define ID_KILLSOUND 23
-#define ID_BACK 24
-#define ID_APPLY 25
-
-static const char *quality_items[] = {
-    "Low", "High", NULL };
+#define ID_OPENAL 17
+#define ID_HRTF 18
+#define ID_CHATBEEP 19
+#define ID_TEAMCHATBEEP 20
+#define ID_HITSOUND 21
+#define ID_KILLSOUND 22
+#define ID_BACK 23
+#define ID_APPLY 24
 
 static const char *hitsound_items[] = {
     "Off", "Default", "Health-Based", NULL };
@@ -79,8 +75,8 @@ typedef struct {
 	menuslider_s musicvolume;
 	menuslider_s worldvolume;
 
-	menulist_s quality;
 	menuradiobutton_s openal;
+	menuradiobutton_s hrtf;
 	menuradiobutton_s chatBeep;
 	menuradiobutton_s teamChatBeep;
 	menulist_s hitSound;
@@ -91,8 +87,8 @@ typedef struct {
 } soundOptionsInfo_t;
 
 typedef struct {
-	int quality;
 	int openal;
+	int hrtf;
 } InitialSoundOptions_s;
 
 static InitialSoundOptions_s s_iso;
@@ -104,8 +100,8 @@ UI_SoundOptions_GetInitialSound
 =================
 */
 static void UI_SoundOptions_GetInitialSound( void ) {
-	s_iso.quality = soundOptionsInfo.quality.curvalue;
 	s_iso.openal = soundOptionsInfo.openal.curvalue;
+	s_iso.hrtf = soundOptionsInfo.hrtf.curvalue;
 }
 
 /*
@@ -114,12 +110,18 @@ UI_SoundOptions_UpdateMenuItems
 =================
 */
 static void UI_SoundOptions_UpdateMenuItems( void ) {
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 && soundOptionsInfo.openal.curvalue == 0 ) {
+		soundOptionsInfo.hrtf.generic.flags |= QMF_GRAYED;
+	} else {
+		soundOptionsInfo.hrtf.generic.flags &= ~QMF_GRAYED;
+	}
+
 	soundOptionsInfo.apply.generic.flags |= QMF_HIDDEN | QMF_INACTIVE;
 
-	if ( s_iso.quality != soundOptionsInfo.quality.curvalue ) {
+	if ( s_iso.openal != soundOptionsInfo.openal.curvalue ) {
 		soundOptionsInfo.apply.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
 	}
-	if ( s_iso.openal != soundOptionsInfo.openal.curvalue ) {
+	if ( s_iso.hrtf != soundOptionsInfo.hrtf.curvalue ) {
 		soundOptionsInfo.apply.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
 	}
 }
@@ -165,21 +167,19 @@ static void UI_SoundOptionsMenu_Event( void *ptr, int event ) {
 			trap_Cvar_SetValue( "s_worldvolume", soundOptionsInfo.worldvolume.curvalue / 10 );
 			break;
 
-		case ID_QUALITY:
-			if ( soundOptionsInfo.quality.curvalue ) {
-				trap_Cvar_SetValue( "s_khz", 22 );
-				trap_Cvar_SetValue( "s_compression", 0 );
-			} else {
-				trap_Cvar_SetValue( "s_khz", 11 );
-				trap_Cvar_SetValue( "s_compression", 1 );
-			}
-			break;
-
 		case ID_OPENAL:
 			if ( soundOptionsInfo.openal.curvalue ) {
 				trap_Cvar_SetValue( "s_useopenal", 1 );
 			} else {
 				trap_Cvar_SetValue( "s_useopenal", 0 );
+			}
+			break;
+
+		case ID_HRTF:
+			if ( soundOptionsInfo.hrtf.curvalue ) {
+				trap_Cvar_SetValue( "s_alHRTF", 1 );
+			} else {
+				trap_Cvar_SetValue( "s_alHRTF", 0 );
 			}
 			break;
 
@@ -335,16 +335,6 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	}
 
 	y += BIGCHAR_HEIGHT + 2;
-	soundOptionsInfo.quality.generic.type = MTYPE_SPINCONTROL;
-	soundOptionsInfo.quality.generic.name = "Sound Quality:";
-	soundOptionsInfo.quality.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	soundOptionsInfo.quality.generic.callback = UI_SoundOptionsMenu_Event;
-	soundOptionsInfo.quality.generic.id = ID_QUALITY;
-	soundOptionsInfo.quality.generic.x = 400;
-	soundOptionsInfo.quality.generic.y = y;
-	soundOptionsInfo.quality.itemnames = quality_items;
-
-	y += BIGCHAR_HEIGHT + 2;
 	soundOptionsInfo.openal.generic.type = MTYPE_RADIOBUTTON;
 	soundOptionsInfo.openal.generic.name = "OpenAL:";
 	soundOptionsInfo.openal.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -352,6 +342,17 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	soundOptionsInfo.openal.generic.id = ID_OPENAL;
 	soundOptionsInfo.openal.generic.x = 400;
 	soundOptionsInfo.openal.generic.y = y;
+
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
+		y += BIGCHAR_HEIGHT + 2;
+		soundOptionsInfo.hrtf.generic.type = MTYPE_RADIOBUTTON;
+		soundOptionsInfo.hrtf.generic.name = "HRTF:";
+		soundOptionsInfo.hrtf.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+		soundOptionsInfo.hrtf.generic.callback = UI_SoundOptionsMenu_Event;
+		soundOptionsInfo.hrtf.generic.id = ID_HRTF;
+		soundOptionsInfo.hrtf.generic.x = 400;
+		soundOptionsInfo.hrtf.generic.y = y;
+	}
 
 	y += BIGCHAR_HEIGHT + 2;
 	soundOptionsInfo.chatBeep.generic.type = MTYPE_RADIOBUTTON;
@@ -425,8 +426,10 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
 		Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.worldvolume );
 	}
-	Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.quality );
 	Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.openal );
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
+		Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.hrtf );
+	}
 	Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.chatBeep );
 	Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.teamChatBeep );
 	Menu_AddItem( &soundOptionsInfo.menu, (void *)&soundOptionsInfo.hitSound );
@@ -437,8 +440,8 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	soundOptionsInfo.sfxvolume.curvalue = trap_Cvar_VariableValue( "s_volume" ) * 10;
 	soundOptionsInfo.musicvolume.curvalue = trap_Cvar_VariableValue( "s_musicvolume" ) * 10;
 	soundOptionsInfo.worldvolume.curvalue = trap_Cvar_VariableValue( "s_worldvolume" ) * 10;
-	soundOptionsInfo.quality.curvalue = !trap_Cvar_VariableValue( "s_compression" );
 	soundOptionsInfo.openal.curvalue = (int)trap_Cvar_VariableValue( "s_useopenal" );
+	soundOptionsInfo.hrtf.curvalue = (int)trap_Cvar_VariableValue( "s_alHRTF" );
 	soundOptionsInfo.chatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_chatBeep" ) );
 	soundOptionsInfo.teamChatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_teamChatBeep" ) );
 	soundOptionsInfo.hitSound.curvalue = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_hitsound" ) );
