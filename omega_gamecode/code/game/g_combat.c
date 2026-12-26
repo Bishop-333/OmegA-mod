@@ -1449,6 +1449,13 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_
 
 	// do the damage
 	if ( take ) {
+		if ( bot_dummy.integer && ( targ->r.svFlags & SVF_BOT ) && !( dflags & DAMAGE_NO_PROTECTION ) ) {
+			if ( targ->pain ) {
+				targ->pain( targ, attacker, take );
+			}
+			return;
+		}
+
 		targ->health = targ->health - take;
 		if ( targ->client ) {
 			targ->client->ps.stats[STAT_HEALTH] = targ->health;

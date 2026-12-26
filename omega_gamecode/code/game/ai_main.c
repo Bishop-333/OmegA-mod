@@ -1243,7 +1243,7 @@ int BotAIStartFrame( int time ) {
 		BotUpdateInfoConfigStrings();
 	}
 
-	if ( bot_pause.integer ) {
+	if ( bot_pause.integer || bot_dummy.integer ) {
 		// execute bot user commands every frame
 		for ( i = 0; i < MAX_CLIENTS; i++ ) {
 			if ( !botstates[i] || !botstates[i]->inuse ) {
@@ -1255,7 +1255,7 @@ int BotAIStartFrame( int time ) {
 			botstates[i]->lastucmd.forwardmove = 0;
 			botstates[i]->lastucmd.rightmove = 0;
 			botstates[i]->lastucmd.upmove = 0;
-			botstates[i]->lastucmd.buttons = 0;
+			botstates[i]->lastucmd.buttons = ( bot_dummy.integer && g_entities[i].client->ps.pm_type == PM_DEAD ) ? BUTTON_ATTACK : 0;
 			botstates[i]->lastucmd.serverTime = time;
 			trap_BotUserCommand( botstates[i]->client, &botstates[i]->lastucmd );
 		}

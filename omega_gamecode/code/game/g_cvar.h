@@ -203,6 +203,7 @@ G_CVAR( g_harvesterFromBodies, "g_harvesterFromBodies", "0", CVAR_ARCHIVE, 0, qf
 G_CVAR( g_developer, "developer", "0", CVAR_CHEAT, 0, qtrue, qfalse )
 
 //OmegA
+G_CVAR( bot_dummy, "bot_dummy", "0", 0, 0, qtrue, qfalse )
 G_CVAR( g_allowDuplicateGuid, "g_allowDuplicateGuid", "1", 0, 0, qfalse, qfalse )
 G_CVAR( g_allowThirdPerson, "g_allowThirdPerson", "1", CVAR_ARCHIVE | CVAR_SYSTEMINFO, 0, qtrue, qfalse )
 G_CVAR( g_beheading, "g_beheading", "1", CVAR_ARCHIVE, 0, qtrue, qfalse )
