@@ -913,13 +913,16 @@ static void G_GuideMissile( gentity_t *missile ) {
 	vec3_t muzzle;
 	float dist;
 
-	player = missile->parent;
-
-	if ( !player ) {
+	if ( level.time >= missile->timestamp ) {
+		G_ExplodeMissile( missile );
 		return;
 	}
 
-	if ( !( player->client->buttons & BUTTON_ATTACK ) ) {
+	player = missile->parent;
+
+	if ( !( player->client->buttons & BUTTON_ATTACK ) || player->health <= 0 ) {
+		missile->nextthink = missile->timestamp;
+		missile->think = G_ExplodeMissile;
 		return;
 	}
 
@@ -958,9 +961,10 @@ gentity_t *fire_rocket( gentity_t *self, vec3_t start, vec3_t dir ) {
 
 	bolt = G_Spawn();
 	bolt->classname = "rocket";
-	if ( g_guidedRockets.integer ) {
+	if ( g_guidedRockets.integer && self->client ) {
 		bolt->nextthink = level.time + 1000 / sv_fps.integer;
 		bolt->think = G_GuideMissile;
+		bolt->timestamp = level.time + 15000;
 	} else {
 		bolt->nextthink = level.time + 15000;
 		bolt->think = G_ExplodeMissile;
