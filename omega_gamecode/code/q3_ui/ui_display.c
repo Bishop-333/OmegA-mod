@@ -93,13 +93,13 @@ DisplayOptions_UpdateMenuItems
 =================
 */
 static void DisplayOptions_UpdateMenuItems( void ) {
-	displayOptionsInfo.apply.generic.flags |= QMF_HIDDEN | QMF_INACTIVE;
-
 	if ( displayOptionsInfo.vsync.curvalue == 1 ) {
 		displayOptionsInfo.maxfps.generic.flags |= QMF_GRAYED;
 	} else {
 		displayOptionsInfo.maxfps.generic.flags &= ~QMF_GRAYED;
 	}
+
+	displayOptionsInfo.apply.generic.flags |= QMF_HIDDEN | QMF_INACTIVE;
 
 	if ( s_ido.vsync != displayOptionsInfo.vsync.curvalue ) {
 		displayOptionsInfo.apply.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
@@ -118,10 +118,12 @@ static void DisplayOptions_ApplyChanges( void *unused, int notification ) {
 	if ( notification != QM_ACTIVATED )
 		return;
 
-	if ( displayOptionsInfo.vsync.curvalue == 1 ) {
-		trap_Cvar_SetValue( "com_maxfps", 0 );
-	} else {
-		trap_Cvar_SetValue( "com_maxfps", trap_Cvar_VariableValue( "ui_saved_maxfps" ) );
+	if ( s_ido.vsync != displayOptionsInfo.vsync.curvalue ) {
+		if ( displayOptionsInfo.vsync.curvalue == 1 ) {
+			trap_Cvar_SetValue( "com_maxfps", 0 );
+		} else {
+			trap_Cvar_SetValue( "com_maxfps", trap_Cvar_VariableValue( "ui_saved_maxfps" ) );
+		}
 	}
 
 	trap_Cvar_SetValue( "r_swapInterval", displayOptionsInfo.vsync.curvalue );
@@ -173,10 +175,18 @@ static void UI_DisplayOptionsMenu_Event( void *ptr, int event ) {
 
 		case ID_VSYNC:
 			if ( displayOptionsInfo.vsync.curvalue == 1 ) {
-				trap_Cvar_SetValue( "ui_saved_maxfps", (int)displayOptionsInfo.maxfps.curvalue );
+				if ( (int)displayOptionsInfo.maxfps.curvalue >= displayOptionsInfo.maxfps.maxvalue ) {
+					trap_Cvar_SetValue( "ui_saved_maxfps", 0 );
+				} else {
+					trap_Cvar_SetValue( "ui_saved_maxfps", (int)displayOptionsInfo.maxfps.curvalue );
+				}
 				displayOptionsInfo.maxfps.curvalue = displayOptionsInfo.maxfps.maxvalue;
 			} else {
-				displayOptionsInfo.maxfps.curvalue = trap_Cvar_VariableValue( "ui_saved_maxfps" );
+				if ( trap_Cvar_VariableValue( "ui_saved_maxfps" ) < displayOptionsInfo.maxfps.minvalue ) {
+					displayOptionsInfo.maxfps.curvalue = displayOptionsInfo.maxfps.maxvalue;
+				} else {
+					displayOptionsInfo.maxfps.curvalue = trap_Cvar_VariableValue( "ui_saved_maxfps" );
+				}
 			}
 			break;
 
@@ -395,12 +405,12 @@ static void UI_DisplayOptionsMenu_Init( void ) {
 	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.network );
 	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.brightness );
 	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.maxfps );
-	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.back );
-	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.apply );
 	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.vsync );
 	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
 		Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.hdr );
 	}
+	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.back );
+	Menu_AddItem( &displayOptionsInfo.menu, (void *)&displayOptionsInfo.apply );
 
 	displayOptionsInfo.brightness.curvalue = trap_Cvar_VariableValue( "r_gamma" ) * 10;
 	if ( trap_Cvar_VariableValue( "com_maxfps" ) == 0 ) {
