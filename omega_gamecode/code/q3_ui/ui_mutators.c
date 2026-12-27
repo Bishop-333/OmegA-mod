@@ -45,14 +45,12 @@ GAME OPTIONS MENU
 #define ID_GUIDED_ROCKETS 132
 #define ID_HEADSHOT_ONLY 133
 #define ID_JETPACK 134
-#define ID_LEAVE_CORPSE 135
-#define ID_NO_INVIS_WALLS 136
-#define ID_OVERBOUNCE 137
-#define ID_PROPHUNT 138
-#define ID_RAIL_THROUGH_WALLS 139
-#define ID_SLICK_GROUND 140
-#define ID_SPECTATE_ON_DEATH 141
-#define ID_WALLJUMP 142
+#define ID_NO_INVIS_WALLS 135
+#define ID_OVERBOUNCE 136
+#define ID_PROPHUNT 137
+#define ID_RAIL_THROUGH_WALLS 138
+#define ID_SLICK_GROUND 139
+#define ID_WALLJUMP 140
 
 typedef struct {
 	menuframework_s menu;
@@ -68,13 +66,11 @@ typedef struct {
 	menuradiobutton_s guidedRockets;
 	menuradiobutton_s headshotOnly;
 	menuradiobutton_s jetpack;
-	menuradiobutton_s leaveCorpse;
 	menuradiobutton_s noInvisWalls;
 	menuradiobutton_s overbounce;
 	menuradiobutton_s prophunt;
 	menuradiobutton_s railThroughWalls;
 	menuradiobutton_s slickGround;
-	menuradiobutton_s spectateOnDeath;
 	menuradiobutton_s walljump;
 
 	menubitmap_s back;
@@ -150,14 +146,6 @@ static void MutatorsOptions_Event( void *ptr, int notification ) {
 			}
 			break;
 
-		case ID_LEAVE_CORPSE:
-			if ( mutatorsOptions_s.leaveCorpse.curvalue ) {
-				trap_Cvar_SetValue( "g_leaveCorpse", 1 );
-			} else {
-				trap_Cvar_SetValue( "g_leaveCorpse", 0 );
-			}
-			break;
-
 		case ID_NO_INVIS_WALLS:
 			if ( mutatorsOptions_s.noInvisWalls.curvalue ) {
 				trap_Cvar_SetValue( "g_noInvisWalls", 1 );
@@ -195,14 +183,6 @@ static void MutatorsOptions_Event( void *ptr, int notification ) {
 				trap_Cvar_SetValue( "g_slickGround", 1 );
 			} else {
 				trap_Cvar_SetValue( "g_slickGround", 0 );
-			}
-			break;
-
-		case ID_SPECTATE_ON_DEATH:
-			if ( mutatorsOptions_s.spectateOnDeath.curvalue ) {
-				trap_Cvar_SetValue( "g_spectateOnDeath", 1 );
-			} else {
-				trap_Cvar_SetValue( "g_spectateOnDeath", 0 );
 			}
 			break;
 
@@ -258,7 +238,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.framer.width = 256;
 	mutatorsOptions_s.framer.height = 334;
 
-	y = 240 - 7 * ( BIGCHAR_HEIGHT + 2 );
+	y = 240 - 6 * ( BIGCHAR_HEIGHT + 2 );
 	mutatorsOptions_s.aircontrol.generic.type = MTYPE_RADIOBUTTON;
 	mutatorsOptions_s.aircontrol.generic.name = "Air Control:";
 	mutatorsOptions_s.aircontrol.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -322,15 +302,6 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.jetpack.generic.y = y;
 
 	y += BIGCHAR_HEIGHT + 2;
-	mutatorsOptions_s.leaveCorpse.generic.type = MTYPE_RADIOBUTTON;
-	mutatorsOptions_s.leaveCorpse.generic.name = "Leave Corpse:";
-	mutatorsOptions_s.leaveCorpse.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	mutatorsOptions_s.leaveCorpse.generic.callback = MutatorsOptions_Event;
-	mutatorsOptions_s.leaveCorpse.generic.id = ID_LEAVE_CORPSE;
-	mutatorsOptions_s.leaveCorpse.generic.x = MUTATORS_X_POS;
-	mutatorsOptions_s.leaveCorpse.generic.y = y;
-
-	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.noInvisWalls.generic.type = MTYPE_RADIOBUTTON;
 	mutatorsOptions_s.noInvisWalls.generic.name = "No Invisible Walls:";
 	mutatorsOptions_s.noInvisWalls.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -376,15 +347,6 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.slickGround.generic.y = y;
 
 	y += BIGCHAR_HEIGHT + 2;
-	mutatorsOptions_s.spectateOnDeath.generic.type = MTYPE_RADIOBUTTON;
-	mutatorsOptions_s.spectateOnDeath.generic.name = "Spectate On Death:";
-	mutatorsOptions_s.spectateOnDeath.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	mutatorsOptions_s.spectateOnDeath.generic.callback = MutatorsOptions_Event;
-	mutatorsOptions_s.spectateOnDeath.generic.id = ID_SPECTATE_ON_DEATH;
-	mutatorsOptions_s.spectateOnDeath.generic.x = MUTATORS_X_POS;
-	mutatorsOptions_s.spectateOnDeath.generic.y = y;
-
-	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.walljump.generic.type = MTYPE_RADIOBUTTON;
 	mutatorsOptions_s.walljump.generic.name = "Wall Jump:";
 	mutatorsOptions_s.walljump.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -416,13 +378,11 @@ static void MutatorsOptions_MenuInit( void ) {
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.guidedRockets );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.headshotOnly );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.jetpack );
-	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.leaveCorpse );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.noInvisWalls );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.overbounce );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.prophunt );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.railThroughWalls );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.slickGround );
-	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.spectateOnDeath );
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.walljump );
 
 	Menu_AddItem( &mutatorsOptions_s.menu, &mutatorsOptions_s.back );
@@ -434,13 +394,11 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.guidedRockets.curvalue = trap_Cvar_VariableValue( "g_guidedRockets" );
 	mutatorsOptions_s.headshotOnly.curvalue = trap_Cvar_VariableValue( "g_headshotOnly" );
 	mutatorsOptions_s.jetpack.curvalue = trap_Cvar_VariableValue( "pmove_jetpack" );
-	mutatorsOptions_s.leaveCorpse.curvalue = trap_Cvar_VariableValue( "g_leaveCorpse" );
 	mutatorsOptions_s.noInvisWalls.curvalue = trap_Cvar_VariableValue( "g_noInvisWalls" );
 	mutatorsOptions_s.overbounce.curvalue = trap_Cvar_VariableValue( "pmove_overbounce" );
 	mutatorsOptions_s.prophunt.curvalue = trap_Cvar_VariableValue( "g_prophunt" );
 	mutatorsOptions_s.railThroughWalls.curvalue = trap_Cvar_VariableValue( "g_railThroughWalls" );
 	mutatorsOptions_s.slickGround.curvalue = trap_Cvar_VariableValue( "g_slickGround" );
-	mutatorsOptions_s.spectateOnDeath.curvalue = trap_Cvar_VariableValue( "g_spectateOnDeath" );
 	mutatorsOptions_s.walljump.curvalue = trap_Cvar_VariableValue( "pmove_walljump" );
 }
 

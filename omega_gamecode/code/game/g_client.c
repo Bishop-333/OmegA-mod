@@ -417,7 +417,9 @@ void CopyToBodyQue( gentity_t *ent ) {
 	body->r.ownerNum = ent->s.number;
 
 	if ( g_leaveCorpse.integer ) {
-		body->s.pos.trTime = 0;
+		if ( body->s.pos.trType == TR_STATIONARY ) {
+			body->s.pos.trTime = 0;
+		}
 		body->nextthink = 0;
 		body->think = NULL;
 	} else {
