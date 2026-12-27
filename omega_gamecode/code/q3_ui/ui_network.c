@@ -78,64 +78,18 @@ static networkOptionsInfo_t networkOptionsInfo;
 
 /*
 =================
-Network_DrawAddress
+UI_NetworkOptions_UpdateMenuItems
 =================
 */
-static void Network_DrawAddress( void *self ) {
-	menufield_s *f;
-	qboolean focus;
-	qboolean forwarder;
-	int style;
-	char *txt;
-	char c;
-	float *color;
-	int basex, x, y;
-
-	f = (menufield_s *)self;
-	basex = f->generic.x;
-	y = f->generic.y;
-	focus = ( f->generic.parent->cursor == f->generic.menuPosition );
-	forwarder = ( networkOptionsInfo.forwarder.curvalue == 1 );
-
-	style = UI_LEFT | UI_SMALLFONT;
-	if ( forwarder ) {
-		color = text_color_normal;
-		if ( focus ) {
-			style |= UI_PULSE;
-			color = text_color_highlight;
-		}
+static void UI_NetworkOptions_UpdateMenuItems( void ) {
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 && networkOptionsInfo.forwarder.curvalue == 0 ) {
+		networkOptionsInfo.address.generic.flags |= QMF_GRAYED;
 	} else {
-		color = text_color_disabled;
+		networkOptionsInfo.address.generic.flags &= ~QMF_GRAYED;
 	}
 
-	// draw the actual address
-	basex += 48;
-	y += PROP_HEIGHT;
-	txt = f->field.buffer;
-	x = basex;
-	if ( forwarder ) {
-		while ( ( c = *txt ) != 30 ) {
-			UI_DrawChar( x, y, c, style, color );
-			txt++;
-			x += SMALLCHAR_WIDTH;
-			trap_Cvar_Set( "fwd_addr", networkOptionsInfo.address.field.buffer );
-		}
-	}
-
-	UI_DrawString( basex - 8 - SMALLCHAR_WIDTH, y, f->generic.name, UI_RIGHT | UI_SMALLFONT, color );
-
-	// draw cursor if we have focus
-	if ( focus && forwarder ) {
-		if ( trap_Key_GetOverstrikeMode() ) {
-			c = 11;
-		} else {
-			c = 10;
-		}
-
-		style &= ~UI_PULSE;
-		style |= UI_BLINK;
-
-		UI_DrawChar( basex + f->field.cursor * SMALLCHAR_WIDTH, y, c, style, color );
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
+		trap_Cvar_Set( "fwd_addr", networkOptionsInfo.address.field.buffer );
 	}
 }
 
@@ -200,6 +154,17 @@ static void UI_NetworkOptionsMenu_Event( void *ptr, int event ) {
 }
 
 /*
+================
+UI_NetworkOptions_MenuDraw
+================
+*/
+static void UI_NetworkOptions_MenuDraw( void ) {
+	UI_NetworkOptions_UpdateMenuItems();
+
+	Menu_Draw( &networkOptionsInfo.menu );
+}
+
+/*
 ===============
 UI_NetworkOptionsMenu_Init
 ===============
@@ -213,6 +178,7 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	UI_NetworkOptionsMenu_Cache();
 	networkOptionsInfo.menu.wrapAround = qtrue;
 	networkOptionsInfo.menu.fullscreen = qtrue;
+	networkOptionsInfo.menu.draw = UI_NetworkOptions_MenuDraw;
 
 	networkOptionsInfo.banner.generic.type = MTYPE_BTEXT;
 	networkOptionsInfo.banner.generic.flags = QMF_CENTER_JUSTIFY;
@@ -306,28 +272,25 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	networkOptionsInfo.delaghitscan.generic.x = 400;
 	networkOptionsInfo.delaghitscan.generic.y = y;
 
-	y += BIGCHAR_HEIGHT + 2;
-	networkOptionsInfo.forwarder.generic.type = MTYPE_RADIOBUTTON;
-	networkOptionsInfo.forwarder.generic.name = "Forwarder:";
-	networkOptionsInfo.forwarder.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	networkOptionsInfo.forwarder.generic.callback = UI_NetworkOptionsMenu_Event;
-	networkOptionsInfo.forwarder.generic.id = ID_FORWARDER;
-	networkOptionsInfo.forwarder.generic.x = 400;
-	networkOptionsInfo.forwarder.generic.y = y;
+	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
+		y += BIGCHAR_HEIGHT + 2;
+		networkOptionsInfo.forwarder.generic.type = MTYPE_RADIOBUTTON;
+		networkOptionsInfo.forwarder.generic.name = "Forwarder:";
+		networkOptionsInfo.forwarder.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+		networkOptionsInfo.forwarder.generic.callback = UI_NetworkOptionsMenu_Event;
+		networkOptionsInfo.forwarder.generic.id = ID_FORWARDER;
+		networkOptionsInfo.forwarder.generic.x = 400;
+		networkOptionsInfo.forwarder.generic.y = y;
 
-	y += BIGCHAR_HEIGHT + 2;
-	networkOptionsInfo.address.generic.type = MTYPE_FIELD;
-	networkOptionsInfo.address.generic.name = "Address:";
-	networkOptionsInfo.address.generic.flags = QMF_NODEFAULTINIT;
-	networkOptionsInfo.address.generic.ownerdraw = Network_DrawAddress;
-	networkOptionsInfo.address.field.widthInChars = MAX_ADDRLENGTH;
-	networkOptionsInfo.address.field.maxchars = MAX_ADDRLENGTH;
-	networkOptionsInfo.address.generic.x = 400 - 40;
-	networkOptionsInfo.address.generic.y = y - 27;
-	networkOptionsInfo.address.generic.left = 192 - 8;
-	networkOptionsInfo.address.generic.top = y - 8;
-	networkOptionsInfo.address.generic.right = 192 + 200;
-	networkOptionsInfo.address.generic.bottom = y + 2 * PROP_HEIGHT;
+		y += BIGCHAR_HEIGHT + 2;
+		networkOptionsInfo.address.generic.type = MTYPE_FIELD;
+		networkOptionsInfo.address.generic.name = "Address:";
+		networkOptionsInfo.address.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+		networkOptionsInfo.address.field.widthInChars = 28;
+		networkOptionsInfo.address.field.maxchars = MAX_ADDRLENGTH;
+		networkOptionsInfo.address.generic.x = 400;
+		networkOptionsInfo.address.generic.y = y;
+	}
 
 	networkOptionsInfo.back.generic.type = MTYPE_BITMAP;
 	networkOptionsInfo.back.generic.name = ART_BACK0;
