@@ -42,19 +42,18 @@ GAME OPTIONS MENU
 #define ID_EJECTINGBRASS 129
 #define ID_WALLMARKS 130
 #define ID_IDENTIFYTARGET 131
-#define ID_SYNCEVERYFRAME 132
-#define ID_FORCEMODEL 133
-#define ID_DRAWTEAMOVERLAY 134
-#define ID_BACK 135
+#define ID_FORCEMODEL 132
+#define ID_DRAWTEAMOVERLAY 133
+#define ID_BACK 134
 //Elimination
-#define ID_WEAPONBAR 136
-#define ID_COLORRED 137
-#define ID_COLORGREEN 138
-#define ID_COLORBLUE 139
-#define ID_CROSSHAIRHEALTH 140
-#define ID_DRAWGUN 141
-#define ID_BOBGUN 142
-#define ID_SCREENSHAKE 143
+#define ID_WEAPONBAR 135
+#define ID_COLORRED 136
+#define ID_COLORGREEN 137
+#define ID_COLORBLUE 138
+#define ID_CROSSHAIRHEALTH 139
+#define ID_DRAWGUN 140
+#define ID_BOBGUN 141
+#define ID_SCREENSHAKE 142
 
 #undef NUM_CROSSHAIRS
 #define NUM_CROSSHAIRS 99
@@ -79,7 +78,6 @@ typedef struct {
 	menuradiobutton_s brass;
 	menuradiobutton_s wallmarks;
 	menuradiobutton_s identifytarget;
-	menuradiobutton_s synceveryframe;
 	menuradiobutton_s forcemodel;
 	menulist_s drawteamoverlay;
 	menulist_s drawgun;
@@ -149,7 +147,6 @@ static void Preferences_SetMenuItems( void ) {
 	s_preferences.brass.curvalue = trap_Cvar_VariableValue( "cg_brassTime" ) != 0;
 	s_preferences.wallmarks.curvalue = trap_Cvar_VariableValue( "cg_marks" ) != 0;
 	s_preferences.identifytarget.curvalue = trap_Cvar_VariableValue( "cg_drawCrosshairNames" ) != 0;
-	s_preferences.synceveryframe.curvalue = trap_Cvar_VariableValue( "r_finish" ) != 0;
 	s_preferences.forcemodel.curvalue = trap_Cvar_VariableValue( "cg_forcemodel" ) != 0;
 	s_preferences.drawteamoverlay.curvalue = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_drawTeamOverlay" ) );
 	s_preferences.drawgun.curvalue = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_drawGun" ) );
@@ -208,10 +205,6 @@ static void Preferences_Event( void *ptr, int notification ) {
 
 		case ID_IDENTIFYTARGET:
 			trap_Cvar_SetValue( "cg_drawCrosshairNames", s_preferences.identifytarget.curvalue );
-			break;
-
-		case ID_SYNCEVERYFRAME:
-			trap_Cvar_SetValue( "r_finish", s_preferences.synceveryframe.curvalue );
 			break;
 
 		case ID_FORCEMODEL:
@@ -362,7 +355,7 @@ static void Preferences_MenuInit( void ) {
 	s_preferences.crosshairHealth.generic.x = PREFERENCES_X_POS;
 	s_preferences.crosshairHealth.generic.y = y;
 
-	y += BIGCHAR_HEIGHT;
+	y += BIGCHAR_HEIGHT + 2;
 	s_preferences.crosshairColorRed.generic.type = MTYPE_SLIDER;
 	s_preferences.crosshairColorRed.generic.name = "Crosshair red:";
 	s_preferences.crosshairColorRed.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -395,12 +388,6 @@ static void Preferences_MenuInit( void ) {
 	s_preferences.crosshairColorBlue.minvalue = 0.0f;
 	s_preferences.crosshairColorBlue.maxvalue = 255.0f;
 
-	if ( s_preferences.crosshairHealth.curvalue ) {
-		s_preferences.crosshairColorRed.generic.flags |= QMF_INACTIVE;
-		s_preferences.crosshairColorGreen.generic.flags |= QMF_INACTIVE;
-		s_preferences.crosshairColorBlue.generic.flags |= QMF_INACTIVE;
-	}
-
 	y += BIGCHAR_HEIGHT + 2 + 4;
 	s_preferences.simpleitems.generic.type = MTYPE_RADIOBUTTON;
 	s_preferences.simpleitems.generic.name = "Simple Items:";
@@ -411,7 +398,7 @@ static void Preferences_MenuInit( void ) {
 	s_preferences.simpleitems.generic.y = y;
 
 	//Elimination
-	y += BIGCHAR_HEIGHT;
+	y += BIGCHAR_HEIGHT + 2;
 	s_preferences.alwaysweaponbar.generic.type = MTYPE_RADIOBUTTON;
 	s_preferences.alwaysweaponbar.generic.name = "Always show weapons:";
 	s_preferences.alwaysweaponbar.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -420,7 +407,7 @@ static void Preferences_MenuInit( void ) {
 	s_preferences.alwaysweaponbar.generic.x = PREFERENCES_X_POS;
 	s_preferences.alwaysweaponbar.generic.y = y;
 
-	y += BIGCHAR_HEIGHT;
+	y += BIGCHAR_HEIGHT + 2;
 	s_preferences.wallmarks.generic.type = MTYPE_RADIOBUTTON;
 	s_preferences.wallmarks.generic.name = "Marks on Walls:";
 	s_preferences.wallmarks.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
@@ -446,15 +433,6 @@ static void Preferences_MenuInit( void ) {
 	s_preferences.identifytarget.generic.id = ID_IDENTIFYTARGET;
 	s_preferences.identifytarget.generic.x = PREFERENCES_X_POS;
 	s_preferences.identifytarget.generic.y = y;
-
-	y += BIGCHAR_HEIGHT + 2;
-	s_preferences.synceveryframe.generic.type = MTYPE_RADIOBUTTON;
-	s_preferences.synceveryframe.generic.name = "Sync Every Frame:";
-	s_preferences.synceveryframe.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	s_preferences.synceveryframe.generic.callback = Preferences_Event;
-	s_preferences.synceveryframe.generic.id = ID_SYNCEVERYFRAME;
-	s_preferences.synceveryframe.generic.x = PREFERENCES_X_POS;
-	s_preferences.synceveryframe.generic.y = y;
 
 	y += BIGCHAR_HEIGHT + 2;
 	s_preferences.forcemodel.generic.type = MTYPE_RADIOBUTTON;
@@ -529,7 +507,6 @@ static void Preferences_MenuInit( void ) {
 	Menu_AddItem( &s_preferences.menu, &s_preferences.wallmarks );
 	Menu_AddItem( &s_preferences.menu, &s_preferences.brass );
 	Menu_AddItem( &s_preferences.menu, &s_preferences.identifytarget );
-	Menu_AddItem( &s_preferences.menu, &s_preferences.synceveryframe );
 	Menu_AddItem( &s_preferences.menu, &s_preferences.forcemodel );
 	Menu_AddItem( &s_preferences.menu, &s_preferences.drawteamoverlay );
 	Menu_AddItem( &s_preferences.menu, &s_preferences.drawgun );
