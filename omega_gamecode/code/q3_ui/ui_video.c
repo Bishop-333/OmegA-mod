@@ -727,7 +727,7 @@ static void GraphicsOptions_Event( void *ptr, int event ) {
 			if ( s_graphicsoptions.fs.curvalue == 2 ) {
 				trap_Cvar_SetValue( "ui_saved_desktop", s_graphicsoptions.desktop.curvalue );
 				s_graphicsoptions.desktop.curvalue = 1;
-			} else if ( s_graphicsoptions.fs.curvalue == 0 ) {
+			} else if ( s_graphicsoptions.desktop.generic.flags & QMF_GRAYED ) {
 				s_graphicsoptions.desktop.curvalue = trap_Cvar_VariableValue( "ui_saved_desktop" );
 			}
 			break;
