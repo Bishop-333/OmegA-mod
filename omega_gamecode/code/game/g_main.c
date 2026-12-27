@@ -290,7 +290,7 @@ G_UpdateCvars
 =================
 */
 static void G_UpdateCvars( void ) {
-	int i;
+	int i, j;
 	cvarTable_t *cv;
 
 	for ( i = 0, cv = gameCvarTable; i < gameCvarTableSize; i++, cv++ ) {
@@ -316,6 +316,14 @@ static void G_UpdateCvars( void ) {
 				if ( cv->vmCvar == &g_voteNames ) {
 					//Set vote flags
 					G_UpdateVoteFlags();
+				}
+
+				if ( cv->vmCvar == &g_prophunt && !g_prophunt.integer ) {
+					for ( j = 0; j < level.maxclients; j++ ) {
+						if ( level.clients[j].pers.connected == CON_CONNECTED ) {
+							ClientClearProp( j );
+						}
+					}
 				}
 			}
 		}

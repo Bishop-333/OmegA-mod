@@ -1362,6 +1362,28 @@ void ClientUserinfoChanged( int clientNum ) {
 
 /*
 ===========
+ClientClearProp
+===========
+*/
+void ClientClearProp( int clientNum ) {
+	gclient_t *client;
+	char userinfo[MAX_INFO_STRING];
+
+	client = &level.clients[clientNum];
+	if ( !client->isProp ) {
+		return;
+	}
+
+	client->isProp = qfalse;
+	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
+	Info_SetValueForKey( userinfo, "model", client->originalModel );
+	Info_SetValueForKey( userinfo, "team_model", client->originalTeamModel );
+	trap_SetUserinfo( clientNum, userinfo );
+	ClientUserinfoChanged( clientNum );
+}
+
+/*
+===========
 ClientConnect
 
 Called when a player begins connecting to the server.

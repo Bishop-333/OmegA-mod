@@ -907,6 +907,7 @@ int G_GetAttackingTeam( void ); /* Returns the team that's currently on offense 
 //
 char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot );
 void ClientUserinfoChanged( int clientNum );
+void ClientClearProp( int clientNum );
 void ClientDisconnect( int clientNum );
 void ClientBegin( int clientNum );
 void ClientCommand( int clientNum );
