@@ -80,6 +80,70 @@ static mutatorsOptions_t mutatorsOptions_s;
 
 /*
 =================
+MutatorsOptions_StatusBar
+=================
+*/
+static void MutatorsOptions_StatusBar( void *ptr ) {
+	switch ( ( (menucommon_s *)ptr )->id ) {
+		case ID_AIRCONTROL:
+			UI_DrawString( 320, 400, "Holding down just the forward, backward or any of the strafe keys,", UI_SMALLFONT | UI_CENTER, colorWhite );
+			UI_DrawString( 320, 420, "you will move in the direction you are facing.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_AUTOHOP:
+			UI_DrawString( 320, 400, "Holding jump keeps jumping.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_CHAOS:
+			UI_DrawString( 320, 400, "Power weapons.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_DOUBLE_JUMP:
+			UI_DrawString( 320, 400, "Jumping twice will give an extra height boost.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_GUIDED_ROCKETS:
+			UI_DrawString( 320, 400, "Holding fire after shooting a rocket steers it.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_HEADSHOT_ONLY:
+			UI_DrawString( 320, 400, "Only headshots deal damage.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_JETPACK:
+			UI_DrawString( 320, 400, "Release and hold jump in mid-air to fly.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			UI_DrawString( 320, 420, "Overrides Wall Jump when both are enabled.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_NO_INVIS_WALLS:
+			UI_DrawString( 320, 400, "Pass through invisble walls.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_OVERBOUNCE:
+			UI_DrawString( 320, 400, "Restores overbounce bug.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_PROPHUNT:
+			UI_DrawString( 320, 400, "Hide and Seek.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_RAIL_THROUGH_WALLS:
+			UI_DrawString( 320, 400, "Railgun slugs pierce through solid walls.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_SLICK_GROUND:
+			UI_DrawString( 320, 400, "Makes all ground surfaces slippery.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+
+		case ID_WALLJUMP:
+			UI_DrawString( 320, 400, "Press jump while against a wall to leap off", UI_SMALLFONT | UI_CENTER, colorWhite );
+			UI_DrawString( 320, 420, "in the direction you're holding.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			break;
+	}
+}
+
+/*
+=================
 MutatorsOptions_Event
 =================
 */
@@ -246,6 +310,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.aircontrol.generic.id = ID_AIRCONTROL;
 	mutatorsOptions_s.aircontrol.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.aircontrol.generic.y = y;
+	mutatorsOptions_s.aircontrol.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.autohop.generic.type = MTYPE_RADIOBUTTON;
@@ -255,6 +320,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.autohop.generic.id = ID_AUTOHOP;
 	mutatorsOptions_s.autohop.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.autohop.generic.y = y;
+	mutatorsOptions_s.autohop.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.chaos.generic.type = MTYPE_RADIOBUTTON;
@@ -264,6 +330,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.chaos.generic.id = ID_CHAOS;
 	mutatorsOptions_s.chaos.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.chaos.generic.y = y;
+	mutatorsOptions_s.chaos.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.doubleJump.generic.type = MTYPE_RADIOBUTTON;
@@ -273,6 +340,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.doubleJump.generic.id = ID_DOUBLE_JUMP;
 	mutatorsOptions_s.doubleJump.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.doubleJump.generic.y = y;
+	mutatorsOptions_s.doubleJump.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.guidedRockets.generic.type = MTYPE_RADIOBUTTON;
@@ -282,6 +350,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.guidedRockets.generic.id = ID_GUIDED_ROCKETS;
 	mutatorsOptions_s.guidedRockets.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.guidedRockets.generic.y = y;
+	mutatorsOptions_s.guidedRockets.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.headshotOnly.generic.type = MTYPE_RADIOBUTTON;
@@ -291,6 +360,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.headshotOnly.generic.id = ID_HEADSHOT_ONLY;
 	mutatorsOptions_s.headshotOnly.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.headshotOnly.generic.y = y;
+	mutatorsOptions_s.headshotOnly.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.jetpack.generic.type = MTYPE_RADIOBUTTON;
@@ -300,6 +370,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.jetpack.generic.id = ID_JETPACK;
 	mutatorsOptions_s.jetpack.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.jetpack.generic.y = y;
+	mutatorsOptions_s.jetpack.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.noInvisWalls.generic.type = MTYPE_RADIOBUTTON;
@@ -309,6 +380,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.noInvisWalls.generic.id = ID_NO_INVIS_WALLS;
 	mutatorsOptions_s.noInvisWalls.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.noInvisWalls.generic.y = y;
+	mutatorsOptions_s.noInvisWalls.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.overbounce.generic.type = MTYPE_RADIOBUTTON;
@@ -318,6 +390,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.overbounce.generic.id = ID_OVERBOUNCE;
 	mutatorsOptions_s.overbounce.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.overbounce.generic.y = y;
+	mutatorsOptions_s.overbounce.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.prophunt.generic.type = MTYPE_RADIOBUTTON;
@@ -327,6 +400,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.prophunt.generic.id = ID_PROPHUNT;
 	mutatorsOptions_s.prophunt.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.prophunt.generic.y = y;
+	mutatorsOptions_s.prophunt.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.railThroughWalls.generic.type = MTYPE_RADIOBUTTON;
@@ -336,6 +410,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.railThroughWalls.generic.id = ID_RAIL_THROUGH_WALLS;
 	mutatorsOptions_s.railThroughWalls.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.railThroughWalls.generic.y = y;
+	mutatorsOptions_s.railThroughWalls.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.slickGround.generic.type = MTYPE_RADIOBUTTON;
@@ -345,6 +420,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.slickGround.generic.id = ID_SLICK_GROUND;
 	mutatorsOptions_s.slickGround.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.slickGround.generic.y = y;
+	mutatorsOptions_s.slickGround.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.walljump.generic.type = MTYPE_RADIOBUTTON;
@@ -354,6 +430,7 @@ static void MutatorsOptions_MenuInit( void ) {
 	mutatorsOptions_s.walljump.generic.id = ID_WALLJUMP;
 	mutatorsOptions_s.walljump.generic.x = MUTATORS_X_POS;
 	mutatorsOptions_s.walljump.generic.y = y;
+	mutatorsOptions_s.walljump.generic.statusbar = MutatorsOptions_StatusBar;
 
 	y += BIGCHAR_HEIGHT + 2;
 	mutatorsOptions_s.back.generic.type = MTYPE_BITMAP;
