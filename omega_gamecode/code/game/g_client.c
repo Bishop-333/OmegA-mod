@@ -1207,9 +1207,8 @@ void ClientUserinfoChanged( int clientNum ) {
 		client->pers.delag = atoi( s );
 	}
 
-	// see if the player is nudging his shots
-	s = Info_ValueForKey( userinfo, "cg_cmdTimeNudge" );
-	client->pers.cmdTimeNudge = atoi( s );
+	// don't allow clients to nudge shots (this is really unnecessary)
+	client->pers.cmdTimeNudge = 0;
 	//unlagged - client options
 
 	// set name
