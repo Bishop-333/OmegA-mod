@@ -42,8 +42,9 @@ NETWORK OPTIONS MENU
 #define ID_RATE 14
 #define ID_ALLOWDOWNLOAD 15
 #define ID_DELAGHITSCAN 16
-#define ID_FORWARDER 17
-#define ID_BACK 18
+#define ID_DELAGPROJECTILES 17
+#define ID_FORWARDER 18
+#define ID_BACK 19
 
 #define MAX_ADDRLENGTH 30
 
@@ -68,6 +69,7 @@ typedef struct {
 	menulist_s rate;
 	menuradiobutton_s allowdownload;
 	menuradiobutton_s delaghitscan;
+	menuradiobutton_s delagprojectiles;
 	menuradiobutton_s forwarder;
 	menufield_s address;
 
@@ -141,6 +143,10 @@ static void UI_NetworkOptionsMenu_Event( void *ptr, int event ) {
 		case ID_DELAGHITSCAN:
 			trap_Cvar_SetValue( "g_delagHitscan", networkOptionsInfo.delaghitscan.curvalue );
 			trap_Cvar_SetValue( "cg_delag", networkOptionsInfo.delaghitscan.curvalue );
+			break;
+
+		case ID_DELAGPROJECTILES:
+			trap_Cvar_SetValue( "g_delagProjectiles", networkOptionsInfo.delagprojectiles.curvalue );
 			break;
 
 		case ID_FORWARDER:
@@ -272,6 +278,15 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	networkOptionsInfo.delaghitscan.generic.x = 400;
 	networkOptionsInfo.delaghitscan.generic.y = y;
 
+	y += BIGCHAR_HEIGHT + 2;
+	networkOptionsInfo.delagprojectiles.generic.type = MTYPE_RADIOBUTTON;
+	networkOptionsInfo.delagprojectiles.generic.name = "Unlag projectiles:";
+	networkOptionsInfo.delagprojectiles.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+	networkOptionsInfo.delagprojectiles.generic.callback = UI_NetworkOptionsMenu_Event;
+	networkOptionsInfo.delagprojectiles.generic.id = ID_DELAGPROJECTILES;
+	networkOptionsInfo.delagprojectiles.generic.x = 400;
+	networkOptionsInfo.delagprojectiles.generic.y = y;
+
 	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
 		y += BIGCHAR_HEIGHT + 2;
 		networkOptionsInfo.forwarder.generic.type = MTYPE_RADIOBUTTON;
@@ -313,6 +328,7 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.rate );
 	Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.allowdownload );
 	Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.delaghitscan );
+	Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.delagprojectiles );
 	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
 		Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.forwarder );
 		Menu_AddItem( &networkOptionsInfo.menu, (void *)&networkOptionsInfo.address );
@@ -330,6 +346,8 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 
 	networkOptionsInfo.allowdownload.curvalue = trap_Cvar_VariableValue( "cl_allowDownload" ) != 0;
 	networkOptionsInfo.delaghitscan.curvalue = trap_Cvar_VariableValue( "cg_delag" ) != 0;
+	UI_SetDefaultCvar( "g_delagProjectiles", "1" );
+	networkOptionsInfo.delagprojectiles.curvalue = trap_Cvar_VariableValue( "g_delagProjectiles" ) != 0;
 	networkOptionsInfo.forwarder.curvalue = trap_Cvar_VariableValue( "fwd_use" ) != 0;
 	Q_strncpyz( networkOptionsInfo.address.field.buffer, UI_Cvar_VariableString( "fwd_addr" ), sizeof( networkOptionsInfo.address.field.buffer ) );
 }
