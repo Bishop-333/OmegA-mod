@@ -933,6 +933,9 @@ static void GraphicsOptions_MenuInit( void ) {
 
 	int y;
 
+	UI_SetDefaultCvar( "cg_drawFPS", "1" );
+	UI_SetDefaultCvar( "cg_shadows", "1" );
+
 	// zero set all our globals
 	memset( &s_graphicsoptions, 0, sizeof( graphicsoptions_t ) );
 

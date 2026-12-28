@@ -228,6 +228,11 @@ UI_SoundOptionsMenu_Init
 static void UI_SoundOptionsMenu_Init( void ) {
 	int y;
 
+	UI_SetDefaultCvar( "cg_chatBeep", "1" );
+	UI_SetDefaultCvar( "cg_teamChatBeep", "1" );
+	UI_SetDefaultCvar( "cg_hitsound", "1" );
+	UI_SetDefaultCvar( "cg_killsound", "1" );
+
 	memset( &soundOptionsInfo, 0, sizeof( soundOptionsInfo ) );
 
 	UI_SoundOptionsMenu_Cache();

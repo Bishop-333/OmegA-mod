@@ -300,6 +300,10 @@ static void Preferences_MenuInit( void ) {
 	UI_SetDefaultCvar( "cg_crosshairColorRed", "1" );
 	UI_SetDefaultCvar( "cg_crosshairColorBlue", "1" );
 	UI_SetDefaultCvar( "cg_crosshairColorGreen", "1" );
+	UI_SetDefaultCvar( "cg_alwaysWeaponBar", "1" );
+	UI_SetDefaultCvar( "cg_drawGun", "1" );
+	UI_SetDefaultCvar( "cg_bobgun", "1" );
+	UI_SetDefaultCvar( "cg_screenshake", "1" );
 
 	memset( &s_preferences, 0, sizeof( preferences_t ) );
 

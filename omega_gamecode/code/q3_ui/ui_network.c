@@ -179,6 +179,9 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	int y;
 	int rate;
 
+	UI_SetDefaultCvar( "cg_delag", "1" );
+	UI_SetDefaultCvar( "g_delagProjectiles", "1" );
+
 	memset( &networkOptionsInfo, 0, sizeof( networkOptionsInfo ) );
 
 	UI_NetworkOptionsMenu_Cache();
@@ -346,7 +349,6 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 
 	networkOptionsInfo.allowdownload.curvalue = trap_Cvar_VariableValue( "cl_allowDownload" ) != 0;
 	networkOptionsInfo.delaghitscan.curvalue = trap_Cvar_VariableValue( "cg_delag" ) != 0;
-	UI_SetDefaultCvar( "g_delagProjectiles", "1" );
 	networkOptionsInfo.delagprojectiles.curvalue = trap_Cvar_VariableValue( "g_delagProjectiles" ) != 0;
 	networkOptionsInfo.forwarder.curvalue = trap_Cvar_VariableValue( "fwd_use" ) != 0;
 	Q_strncpyz( networkOptionsInfo.address.field.buffer, UI_Cvar_VariableString( "fwd_addr" ), sizeof( networkOptionsInfo.address.field.buffer ) );
