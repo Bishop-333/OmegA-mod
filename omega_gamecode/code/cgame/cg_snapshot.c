@@ -39,6 +39,15 @@ static void CG_ResetEntity( centity_t *cent ) {
 
 	cent->trailTime = cg.snap->serverTime;
 
+	if ( cent->currentState.eType == ET_MISSILE ) {
+		cent->projectileNudge = cg.snap->ping;
+		if ( cent->projectileNudge > MISSILE_DELAG_MAX_LATENCY ) {
+			cent->projectileNudge = MISSILE_DELAG_MAX_LATENCY;
+		} else if ( cent->projectileNudge < 0 ) {
+			cent->projectileNudge = 0;
+		}
+	}
+
 	VectorCopy( cent->currentState.origin, cent->lerpOrigin );
 	VectorCopy( cent->currentState.angles, cent->lerpAngles );
 	if ( cent->currentState.eType == ET_PLAYER ) {

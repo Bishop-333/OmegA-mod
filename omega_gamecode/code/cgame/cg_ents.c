@@ -944,6 +944,40 @@ static void CG_InterpolateEntityPosition( centity_t *cent ) {
 
 /*
 ===============
+CG_ProjectileNudgeTimeshift
+===============
+*/
+static int CG_ProjectileNudgeTimeshift( centity_t *cent ) {
+	// if it's one of ours
+	if ( cent->currentState.otherEntityNum == cg.clientNum ) {
+		// extrapolate one server frame's worth - this will correct for tiny
+		// visual inconsistencies introduced by backward-reconciling all players
+		// one server frame before running projectiles
+		return 1000 / sv_fps.integer;
+	} else if ( cg.snap && ( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+		// while spectating, don't nudge since we're getting the
+		// same delayed view for player and missile
+		return 1000 / sv_fps.integer;
+	} else if ( cent->currentState.weapon == WP_GRENADE_LAUNCHER ) {
+		// don't nudge GL because we can't locally predict the way it bounces
+		// we still shift it by 1 frame to avoid moving it backwards when it bounces
+		// or is fired by a bot (trTime > cg.time due to early transitioning)
+		return 1000 / sv_fps.integer;
+	} else {
+		// extrapolate based on cg_projectileNudge
+		switch ( cg_projectileNudgeAuto.integer ) {
+			case 1:
+				return cent->projectileNudge + 1000 / sv_fps.integer;
+			case 2:
+				return cent->projectileNudge / 2 + 1000 / sv_fps.integer;
+			default:
+				return cg_projectileNudge.integer + 1000 / sv_fps.integer;
+		}
+	}
+}
+
+/*
+===============
 CG_CalcEntityLerpPositions
 ===============
 */
@@ -982,18 +1016,7 @@ static void CG_CalcEntityLerpPositions( centity_t *cent ) {
 	//unlagged - projectile nudge
 	// if it's a missile but not a grappling hook
 	if ( cent->currentState.eType == ET_MISSILE && cent->currentState.weapon != WP_GRAPPLING_HOOK ) {
-		// if it's one of ours
-		if ( cent->currentState.otherEntityNum == cg.clientNum ) {
-			// extrapolate one server frame's worth - this will correct for tiny
-			// visual inconsistencies introduced by backward-reconciling all players
-			// one server frame before running projectiles
-			timeshift = 1000 / sv_fps.integer;
-		}
-		// if it's not, and it's not a grenade launcher
-		else if ( cent->currentState.weapon != WP_GRENADE_LAUNCHER ) {
-			// extrapolate based on cg_projectileNudge
-			timeshift = cg_projectileNudge.integer + 1000 / sv_fps.integer;
-		}
+		timeshift = CG_ProjectileNudgeTimeshift( cent );
 	}
 
 	// just use the current frame and evaluate as best we can
