@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "g_local.h"
 
 #define MISSILE_PRESTEP_TIME 50
+#define MISSILE_DELAG_MAX_LATENCY 150
 
 /*
 ================
@@ -710,48 +711,86 @@ void G_RunMissile( gentity_t *ent ) {
 	G_RunThink( ent );
 }
 
+/*
+================
+G_MissileRunDelag
+================
+*/
+void G_MissileRunDelag( gentity_t *ent, int stepmsec ) {
+	int prevTimeSaved;
+	int lvlTimeSaved;
+	int projectileDelagTime;
+
+	if ( level.previousTime <= 0 || stepmsec <= 0 ) {
+		return;
+	}
+
+	// if we see the missile late due to lag & PRESTEP
+	// compute the flight since it was launched,
+	// shifting clients back accordingly
+	if ( !ent->inuse || ent->freeAfterEvent || ent->s.eType != ET_MISSILE || !ent->needsDelag ) {
+		return;
+	}
+
+	prevTimeSaved = level.previousTime;
+	lvlTimeSaved = level.time;
+	projectileDelagTime = ent->launchTime;
+	while ( projectileDelagTime < prevTimeSaved ) {
+		if ( !ent->inuse || ent->freeAfterEvent ) {
+			// make sure we don't run missile again
+			// if it exploded already
+			break;
+		}
+		G_TimeShiftAllClients( projectileDelagTime, ent->parent );
+		level.previousTime = projectileDelagTime;
+		level.time = projectileDelagTime + stepmsec;
+		if ( level.time > prevTimeSaved ) {
+			level.time = prevTimeSaved;
+		}
+
+		G_RunMissile( ent );
+
+		level.time = lvlTimeSaved;
+		level.previousTime = prevTimeSaved;
+		G_UnTimeShiftAllClients( ent->parent );
+
+		projectileDelagTime += stepmsec;
+	}
+	ent->needsDelag = qfalse;
+}
+
 //=============================================================================
 
 /*
-==================
-G_LagNudge
-
-This does the anti lag stuff for projectiles.
-==================
+=================
+G_SetMissileLaunchTime
+=================
 */
-static int G_LagNudge( gentity_t *myself ) {
-	if ( trap_Cvar_VariableValue( "sv_running" ) == 0 ) {
-		return 0; // the server deals with the nudge, not clients
+static void G_SetMissileLaunchTime( gentity_t *self, gentity_t *bolt ) {
+	if ( !self->client || ( self->r.svFlags & SVF_BOT ) ) {
+		bolt->s.pos.trTime = level.time;
+		return;
 	}
 
-	if ( g_delagProjectiles.integer <= 0 ) {
-		return 0; // old behavior
-	} else if ( g_delagProjectiles.integer == 1 ) {
-		return MISSILE_PRESTEP_TIME; // less old behavior, unlagged versions use this
-	} else if ( g_delagProjectiles.integer == 2 ) {
-		return 1000 / sv_fps.integer; // accurate to 1 server snap, usually no different from 50msec
-	} else {
-		int ping, offset;
-
-		ping = myself->client->pers.realPing; // use "realPing", should be smoother
-
-		if ( ping > g_delagProjectiles.integer ) {
-			ping = g_delagProjectiles.integer;
-		}
-
-		// use the best approximation we have to the number of ms into a frame, instead of the
-		// maximum possible offset given by the interval between server snaps
-		offset = level.time - ( level.previousTime + myself->client->frameOffset );
-
-		if ( offset < 0 ) {
-			offset = 0;
-		}
-
-		offset = ( offset <= 1000 / sv_fps.integer ) ? offset : 1000 / sv_fps.integer;
-
-		return ping + offset;
+	if ( !g_delagProjectiles.integer ) {
+		bolt->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;
+		return;
 	}
+
+	bolt->s.pos.trTime = self->client->attackTime;
+
+	if ( bolt->s.pos.trTime < level.time - MISSILE_DELAG_MAX_LATENCY ) {
+		bolt->s.pos.trTime = level.time - MISSILE_DELAG_MAX_LATENCY;
+	} else if ( bolt->s.pos.trTime > level.time ) {
+		bolt->s.pos.trTime = level.time;
+	}
+
+	// need to remember the true launch time for delag in case the missile gets bounced/teleported
+	bolt->launchTime = bolt->s.pos.trTime;
+	bolt->needsDelag = qtrue;
 }
+
+//=============================================================================
 
 /*
 =================
@@ -790,7 +829,7 @@ gentity_t *fire_plasma( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->s.pos.trType = TR_LINEAR;
 
 	//unlagged - plasma
-	bolt->s.pos.trTime = level.time - G_LagNudge( self ); // move a bit on the very first frame
+	G_SetMissileLaunchTime( self, bolt ); // move a bit on the very first frame
 	//unlagged - plasma
 
 	VectorCopy( start, bolt->s.pos.trBase );
@@ -840,7 +879,7 @@ gentity_t *fire_grenade( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->s.pos.trType = TR_GRAVITY;
 
 	//unlagged - grenade
-	bolt->s.pos.trTime = level.time - G_LagNudge( self ); // move a bit on the very first frame
+	G_SetMissileLaunchTime( self, bolt ); // move a bit on the very first frame
 	//unlagged - grenade
 
 	VectorCopy( start, bolt->s.pos.trBase );
@@ -888,7 +927,7 @@ gentity_t *fire_bfg( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->s.pos.trType = TR_LINEAR;
 
 	//unlagged - bfg
-	bolt->s.pos.trTime = level.time - G_LagNudge( self ); // move a bit on the very first frame
+	G_SetMissileLaunchTime( self, bolt ); // move a bit on the very first frame
 	//unlagged - bfg
 
 	VectorCopy( start, bolt->s.pos.trBase );
@@ -989,7 +1028,7 @@ gentity_t *fire_rocket( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->s.pos.trType = TR_LINEAR;
 
 	//unlagged - rocket
-	bolt->s.pos.trTime = level.time - G_LagNudge( self ); // move a bit on the very first frame
+	G_SetMissileLaunchTime( self, bolt ); // move a bit on the very first frame
 	//unlagged - rocket
 
 	VectorCopy( start, bolt->s.pos.trBase );
@@ -1008,9 +1047,6 @@ fire_grapple
 */
 gentity_t *fire_grapple( gentity_t *self, vec3_t start, vec3_t dir ) {
 	gentity_t *hook;
-	//unlagged - grapple
-	int hooktime;
-	//unlagged - grapple
 
 	VectorNormalizeFast( dir );
 
@@ -1031,16 +1067,7 @@ gentity_t *fire_grapple( gentity_t *self, vec3_t start, vec3_t dir ) {
 	// we might want this later
 	hook->s.otherEntityNum = self->s.number;
 
-	// setting the projectile base time back makes the hook's first
-	// step larger
-
-	if ( self->client ) {
-		hooktime = self->client->pers.cmd.serverTime + 50;
-	} else {
-		hooktime = level.time - G_LagNudge( self );
-	}
-
-	hook->s.pos.trTime = hooktime;
+	G_SetMissileLaunchTime( self, hook );
 	//unlagged - grapple
 
 	hook->s.pos.trType = TR_LINEAR;
@@ -1169,7 +1196,7 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 	bolt->target_ent = NULL;
 
 	bolt->s.pos.trType = TR_LINEAR;
-	bolt->s.pos.trTime = level.time;
+	G_SetMissileLaunchTime( self, bolt );
 	VectorCopy( start, bolt->s.pos.trBase );
 
 	r = random() * M_PI * 2.0f;
@@ -1231,7 +1258,7 @@ gentity_t *fire_prox( gentity_t *self, vec3_t start, vec3_t dir ) {
 	bolt->s.pos.trType = TR_GRAVITY;
 
 	//unlagged - prox
-	bolt->s.pos.trTime = level.time - G_LagNudge( self ); // move a bit on the very first frame
+	G_SetMissileLaunchTime( self, bolt ); // move a bit on the very first frame
 	//unlagged - prox
 
 	VectorCopy( start, bolt->s.pos.trBase );

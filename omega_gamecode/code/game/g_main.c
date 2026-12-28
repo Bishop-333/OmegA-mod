@@ -2025,6 +2025,14 @@ void G_RunFrame( int levelTime ) {
 		G_RunThink( ent );
 	}
 
+	ent = &g_entities[0];
+	for ( i = 0; i < level.num_entities; i++, ent++ ) {
+		if ( !ent->inuse || ent->freeAfterEvent || ent->s.eType != ET_MISSILE || !ent->needsDelag ) {
+			continue;
+		}
+		G_MissileRunDelag( ent, level.time - level.previousTime );
+	}
+
 	//unlagged - backward reconciliation #2
 	// NOW run the missiles, with all players backward-reconciled
 	// to the positions they were in exactly 50ms ago, at the end

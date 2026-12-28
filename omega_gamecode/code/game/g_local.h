@@ -196,6 +196,10 @@ struct gentity_s {
 
 	gitem_t *item; // for bonus items
 
+	// for delagged projectiles
+	qboolean needsDelag;
+	int launchTime;
+
 	int pushed_at; // for jumppadGrenades
 
 	// for freezetag
@@ -748,6 +752,7 @@ void GibEntity( gentity_t *self, int killer );
 // g_missile.c
 //
 void G_RunMissile( gentity_t *ent );
+void G_MissileRunDelag( gentity_t *ent, int stepmsec );
 void ProximityMine_RemoveAll( void );
 
 gentity_t *fire_blaster( gentity_t *self, vec3_t start, vec3_t aimdir );
