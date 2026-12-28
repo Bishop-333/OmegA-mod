@@ -53,6 +53,9 @@ SOUND OPTIONS MENU
 #define ID_BACK 23
 #define ID_APPLY 24
 
+static const char *hrtf_items[] = {
+    "Auto", "Off", "On", NULL };
+
 static const char *hitsound_items[] = {
     "Off", "Default", "Health-Based", NULL };
 
@@ -76,7 +79,7 @@ typedef struct {
 	menuslider_s worldvolume;
 
 	menuradiobutton_s openal;
-	menuradiobutton_s hrtf;
+	menulist_s hrtf;
 	menuradiobutton_s chatBeep;
 	menuradiobutton_s teamChatBeep;
 	menulist_s hitSound;
@@ -176,11 +179,7 @@ static void UI_SoundOptionsMenu_Event( void *ptr, int event ) {
 			break;
 
 		case ID_HRTF:
-			if ( soundOptionsInfo.hrtf.curvalue ) {
-				trap_Cvar_SetValue( "s_alHRTF", 1 );
-			} else {
-				trap_Cvar_SetValue( "s_alHRTF", 0 );
-			}
+			trap_Cvar_SetValue( "s_alHRTF", soundOptionsInfo.hrtf.curvalue - 1 );
 			break;
 
 		case ID_CHATBEEP:
@@ -350,13 +349,14 @@ static void UI_SoundOptionsMenu_Init( void ) {
 
 	if ( trap_Cvar_VariableValue( "cl_omegaEngine" ) == 1 ) {
 		y += BIGCHAR_HEIGHT + 2;
-		soundOptionsInfo.hrtf.generic.type = MTYPE_RADIOBUTTON;
+		soundOptionsInfo.hrtf.generic.type = MTYPE_SPINCONTROL;
 		soundOptionsInfo.hrtf.generic.name = "HRTF:";
 		soundOptionsInfo.hrtf.generic.flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 		soundOptionsInfo.hrtf.generic.callback = UI_SoundOptionsMenu_Event;
 		soundOptionsInfo.hrtf.generic.id = ID_HRTF;
 		soundOptionsInfo.hrtf.generic.x = 400;
 		soundOptionsInfo.hrtf.generic.y = y;
+		soundOptionsInfo.hrtf.itemnames = hrtf_items;
 	}
 
 	y += BIGCHAR_HEIGHT + 2;
@@ -446,7 +446,7 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	soundOptionsInfo.musicvolume.curvalue = trap_Cvar_VariableValue( "s_musicvolume" ) * 10;
 	soundOptionsInfo.worldvolume.curvalue = trap_Cvar_VariableValue( "s_worldvolume" ) * 10;
 	soundOptionsInfo.openal.curvalue = (int)trap_Cvar_VariableValue( "s_useopenal" );
-	soundOptionsInfo.hrtf.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "s_alHRTF" ) );
+	soundOptionsInfo.hrtf.curvalue = Com_Clamp( -1, 1, trap_Cvar_VariableValue( "s_alHRTF" ) ) + 1;
 	soundOptionsInfo.chatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_chatBeep" ) );
 	soundOptionsInfo.teamChatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_teamChatBeep" ) );
 	soundOptionsInfo.hitSound.curvalue = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_hitsound" ) );
