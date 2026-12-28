@@ -1337,7 +1337,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_
 	}
 
 	// See if the player hit the enemy head
-	if ( targ->client && attacker->client && targ->health > 0 ) {
+	if ( targ->client && attacker->client && targ->health > 0 && point && !( dflags & DAMAGE_NO_PROTECTION ) ) {
 		targ_maxs2 = targ->r.maxs[2];
 
 		// check if the target is crouched because it doesn't make the same height
@@ -1365,7 +1365,11 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_
 	take = damage;
 
 	// save some from armor
-	asave = CheckArmor( targ, take, dflags );
+	if ( bot_dummy.integer && ( targ->r.svFlags & SVF_BOT ) && !( dflags & DAMAGE_NO_PROTECTION ) ) {
+		asave = 0;
+	} else {
+		asave = CheckArmor( targ, take, dflags );
+	}
 	take -= asave;
 
 	if ( g_debugDamage.integer ) {

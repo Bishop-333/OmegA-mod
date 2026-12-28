@@ -134,6 +134,28 @@ static void G_PushGrenade( gentity_t *ent, trace_t *trace, gentity_t *jumppad ) 
 
 /*
 ================
+G_SpawnClusterGrenades
+================
+*/
+static void G_SpawnClusterGrenades( gentity_t *ent, vec3_t origin ) {
+	gentity_t *bolt;
+	char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
+	int i;
+	vec3_t dirs[3] = {
+	    { 28, 0, 40 },
+	    { -14, 24, 40 },
+	    { -14, -24, 40 } };
+
+	for ( i = 0; i < 3; i++ ) {
+		bolt = fire_grenade( ent->parent, origin, dirs[i] );
+		bolt->classname = classname;
+		bolt->s.pos.trTime = level.time;
+		bolt->needsDelag = qfalse;
+	}
+}
+
+/*
+================
 G_ExplodeMissile
 
 Explode a missile without an impact
@@ -149,14 +171,7 @@ void G_ExplodeMissile( gentity_t *ent ) {
 
 	// For cluster grenades
 	if ( !strcmp( ent->classname, "cgrenade1" ) || !strcmp( ent->classname, "cgrenade2" ) ) {
-		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
-
-		VectorSet( dir, 28, 0, 40 );
-		fire_grenade( ent->parent, origin, dir )->classname = classname;
-		VectorSet( dir, -14, 24, 40 );
-		fire_grenade( ent->parent, origin, dir )->classname = classname;
-		VectorSet( dir, -14, -24, 40 );
-		fire_grenade( ent->parent, origin, dir )->classname = classname;
+		G_SpawnClusterGrenades( ent, origin );
 	}
 
 	SnapVector( origin );
@@ -578,15 +593,7 @@ static void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 
 	// For cluster grenades
 	if ( !strcmp( ent->classname, "cgrenade1" ) || !strcmp( ent->classname, "cgrenade2" ) ) {
-		char *classname = !strcmp( ent->classname, "cgrenade1" ) ? "cgrenade2" : "grenade";
-		vec3_t dir;
-
-		VectorSet( dir, 28, 0, 40 );
-		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
-		VectorSet( dir, -14, 24, 40 );
-		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
-		VectorSet( dir, -14, -24, 40 );
-		fire_grenade( ent->parent, ent->r.currentOrigin, dir )->classname = classname;
+		G_SpawnClusterGrenades( ent, ent->r.currentOrigin );
 	}
 
 	trap_LinkEntity( ent );
@@ -735,7 +742,7 @@ void G_MissileRunDelag( gentity_t *ent, int stepmsec ) {
 	lvlTimeSaved = level.time;
 	projectileDelagTime = ent->launchTime;
 	while ( projectileDelagTime < prevTimeSaved ) {
-		if ( !ent->inuse || ent->freeAfterEvent ) {
+		if ( !ent->inuse || ent->freeAfterEvent || ent->s.eType != ET_MISSILE ) {
 			// make sure we don't run missile again
 			// if it exploded already
 			break;
@@ -1105,7 +1112,7 @@ static void G_HomingNail( gentity_t *ent ) {
 	for ( i = 0; i < level.maxclients; i++ ) {
 		tent = &g_entities[i];
 
-		if ( !tent->inuse ) {
+		if ( !tent->inuse || !tent->takedamage || tent->health <= 0 ) {
 			continue;
 		}
 		if ( tent == ent->parent ) {
@@ -1122,7 +1129,7 @@ static void G_HomingNail( gentity_t *ent ) {
 
 		VectorSubtract( midbody, ent->r.currentOrigin, tentdir );
 		tentlength = VectorLength( tentdir );
-		if ( tentlength > targetlength ) {
+		if ( !tentlength || tentlength > targetlength ) {
 			continue;
 		}
 
@@ -1133,7 +1140,7 @@ static void G_HomingNail( gentity_t *ent ) {
 			continue;
 		}
 
-		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, tent->r.currentOrigin, ENTITYNUM_NONE, MASK_SHOT );
+		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, midbody, ent->r.ownerNum, MASK_SHOT );
 
 		if ( tent != &g_entities[tr.entityNum] ) {
 			continue;

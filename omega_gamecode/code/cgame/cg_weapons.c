@@ -1003,6 +1003,10 @@ void CG_RegisterWeapon( int weaponNum ) {
 			cgs.media.railExplosionShader = trap_R_RegisterShader( "railExplosion" );
 			cgs.media.railRingsShader = trap_R_RegisterShader( "railDisc" );
 			cgs.media.railCoreShader = trap_R_RegisterShader( "railCore" );
+			cgs.media.lightningExplosionModel = trap_R_RegisterModel( "models/weaphits/crackle.md3" );
+			cgs.media.sfx_lghit1 = trap_S_RegisterSound( "sound/weapons/lightning/lg_hit.wav", qfalse );
+			cgs.media.sfx_lghit2 = trap_S_RegisterSound( "sound/weapons/lightning/lg_hit2.wav", qfalse );
+			cgs.media.sfx_lghit3 = trap_S_RegisterSound( "sound/weapons/lightning/lg_hit3.wav", qfalse );
 			break;
 
 		case WP_BFG:
@@ -1279,11 +1283,6 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	CG_Trace( &trace, muzzlePoint, vec3_origin, vec3_origin, endPoint,
 	          cent->currentState.number, cent->currentState.weapon == WP_RAILGUN ? CONTENTS_SOLID : MASK_SHOT );
 
-	if ( cent->currentState.weapon == WP_RAILGUN ) {
-		CG_RailTrail( &cgs.clientinfo[cent->currentState.clientNum], origin, trace.endpos );
-		return;
-	}
-
 	// this is the endpoint
 	VectorCopy( trace.endpos, beam.oldorigin );
 
@@ -1291,12 +1290,30 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	// different than the muzzle origin
 	VectorCopy( origin, beam.origin );
 
-	beam.reType = RT_LIGHTNING;
-	beam.customShader = cgs.media.lightningShader;
+	if ( cent->currentState.weapon == WP_RAILGUN ) {
+		clientInfo_t *ci = &cgs.clientinfo[cent->currentState.clientNum];
+
+		beam.reType = RT_RAIL_CORE;
+		beam.customShader = cgs.media.railCoreShader;
+
+		beam.shaderRGBA[0] = ci->color1[0] * 255;
+		beam.shaderRGBA[1] = ci->color1[1] * 255;
+		beam.shaderRGBA[2] = ci->color1[2] * 255;
+		beam.shaderRGBA[3] = 255;
+	} else {
+		beam.reType = RT_LIGHTNING;
+		beam.customShader = cgs.media.lightningShader;
+
+		beam.shaderRGBA[0] = 255;
+		beam.shaderRGBA[1] = 255;
+		beam.shaderRGBA[2] = 255;
+		beam.shaderRGBA[3] = 255;
+	}
 	trap_R_AddRefEntityToScene( &beam );
 
 	// add the impact flare if it hit something
 	if ( trace.fraction < 1.0f ) {
+		refEntity_t crackle;
 		vec3_t angles;
 		vec3_t dir;
 
@@ -1307,23 +1324,24 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 			VectorNormalizeFast( dir );
 		}
 
-		memset( &beam, 0, sizeof( beam ) );
-		beam.hModel = cgs.media.lightningExplosionModel;
+		memset( &crackle, 0, sizeof( crackle ) );
+		crackle.hModel = cgs.media.lightningExplosionModel;
+		memcpy( crackle.shaderRGBA, beam.shaderRGBA, sizeof( crackle.shaderRGBA ) );
 
-		VectorMA( trace.endpos, -16, dir, beam.origin );
+		VectorMA( trace.endpos, -16, dir, crackle.origin );
 
 		// make a random orientation
 		angles[0] = rand() % 360;
 		angles[1] = rand() % 360;
 		angles[2] = rand() % 360;
-		AnglesToAxis( angles, beam.axis );
+		AnglesToAxis( angles, crackle.axis );
 
 		// scale down crackle
-		beam.nonNormalizedAxes = qtrue;
-		VectorScale( beam.axis[0], 0.5f, beam.axis[0] );
-		VectorScale( beam.axis[1], 0.5f, beam.axis[1] );
-		VectorScale( beam.axis[2], 0.5f, beam.axis[2] );
-		trap_R_AddRefEntityToScene( &beam );
+		crackle.nonNormalizedAxes = qtrue;
+		VectorScale( crackle.axis[0], 0.5f, crackle.axis[0] );
+		VectorScale( crackle.axis[1], 0.5f, crackle.axis[1] );
+		VectorScale( crackle.axis[2], 0.5f, crackle.axis[2] );
+		trap_R_AddRefEntityToScene( &crackle );
 	}
 }
 
@@ -1564,6 +1582,11 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		flash.shaderRGBA[0] = 255 * ci->color1[0];
 		flash.shaderRGBA[1] = 255 * ci->color1[1];
 		flash.shaderRGBA[2] = 255 * ci->color1[2];
+		flash.shaderRGBA[3] = 255;
+	} else if ( weaponNum == WP_LIGHTNING ) {
+		flash.shaderRGBA[0] = 255;
+		flash.shaderRGBA[1] = 255;
+		flash.shaderRGBA[2] = 255;
 		flash.shaderRGBA[3] = 255;
 	}
 

@@ -81,13 +81,15 @@ LightnnFlash
 	cull disable
 	{
 		animmap 20 models/weapons2/lightning/muzzle1 models/weapons2/lightning/muzzle2 models/weapons2/lightning/muzzle3 
-		blendfunc gl_one gl_src_alpha
-		rgbGen wave inversesawtooth 0 1 0 20 
+		blendfunc gl_src_alpha gl_one
+		rgbGen entity
+		alphaGen wave inversesawtooth 0 1 0 20 
 	}
 	{
 		animmap 20 models/weapons2/lightning/muzzle2 models/weapons2/lightning/muzzle3 models/weapons2/lightning/muzzle1 
-		blendfunc gl_one gl_src_alpha
-		rgbGen wave sawtooth 0 1 0 20 
+		blendfunc gl_src_alpha gl_one
+		rgbGen entity
+		alphaGen wave sawtooth 0 1 0 20 
 	}
 }
 

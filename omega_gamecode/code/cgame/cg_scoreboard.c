@@ -346,7 +346,7 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 	} else {
 		if ( ci->team != TEAM_SPECTATOR && cent->currentState.eFlags & EF_TALK ) {
 			CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.balloonShader );
-		} else if ( cent->currentState.eFlags & EF_SPEAK ) {
+		} else if ( ci->team != TEAM_SPECTATOR && cent->currentState.eFlags & EF_SPEAK ) {
 			CG_DrawPic( iconx, y + 3, 21, 21, cgs.media.speakerShader );
 		} else if ( cg_drawEmotes.integer && cg.clientSmileyTime[score->client] > cg.time ) {
 			switch ( cg.clientSmiley[score->client] ) {

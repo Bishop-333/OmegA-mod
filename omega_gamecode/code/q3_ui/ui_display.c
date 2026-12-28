@@ -119,10 +119,10 @@ static void DisplayOptions_ApplyChanges( void *unused, int notification ) {
 		return;
 
 	if ( s_ido.vsync != displayOptionsInfo.vsync.curvalue ) {
-		if ( displayOptionsInfo.vsync.curvalue == 1 ) {
+		if ( displayOptionsInfo.vsync.curvalue == 1 || (int)displayOptionsInfo.maxfps.curvalue >= displayOptionsInfo.maxfps.maxvalue ) {
 			trap_Cvar_SetValue( "com_maxfps", 0 );
 		} else {
-			trap_Cvar_SetValue( "com_maxfps", trap_Cvar_VariableValue( "ui_saved_maxfps" ) );
+			trap_Cvar_SetValue( "com_maxfps", (int)displayOptionsInfo.maxfps.curvalue );
 		}
 	}
 

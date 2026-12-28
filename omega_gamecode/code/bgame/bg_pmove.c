@@ -287,6 +287,19 @@ static void PM_Accelerate( vec3_t wishdir, float wishspeed, float accel ) {
 
 /*
 ============
+PM_PlayerSpeed
+============
+*/
+static float PM_PlayerSpeed( void ) {
+	if ( pm->chaos && pm->ps->weapon == WP_GAUNTLET &&
+	     !( pm->cmd.buttons & BUTTON_TALK ) && ( pm->cmd.buttons & BUTTON_ATTACK ) ) {
+		return pm->ps->speed * 2;
+	}
+	return pm->ps->speed;
+}
+
+/*
+============
 PM_CmdScale
 
 Returns the scale factor to apply to cmd movements
@@ -311,7 +324,7 @@ static float PM_CmdScale( usercmd_t *cmd ) {
 	}
 
 	total = sqrt( cmd->forwardmove * cmd->forwardmove + cmd->rightmove * cmd->rightmove + cmd->upmove * cmd->upmove );
-	scale = (float)pm->ps->speed * max / ( 127.0f * total );
+	scale = PM_PlayerSpeed() * max / ( 127.0f * total );
 
 	return scale;
 }
@@ -645,8 +658,8 @@ static void PM_WaterMove( void ) {
 	VectorCopy( wishvel, wishdir );
 	wishspeed = VectorNormalize( wishdir );
 
-	if ( wishspeed > pm->ps->speed * pm_swimScale ) {
-		wishspeed = pm->ps->speed * pm_swimScale;
+	if ( wishspeed > PM_PlayerSpeed() * pm_swimScale ) {
+		wishspeed = PM_PlayerSpeed() * pm_swimScale;
 	}
 
 	PM_Accelerate( wishdir, wishspeed, pm_wateraccelerate );
@@ -1011,8 +1024,8 @@ static void PM_WalkMove( void ) {
 
 	// clamp the speed lower if ducking
 	if ( pm->ps->pm_flags & PMF_DUCKED ) {
-		if ( wishspeed > pm->ps->speed * pm_duckScale ) {
-			wishspeed = pm->ps->speed * pm_duckScale;
+		if ( wishspeed > PM_PlayerSpeed() * pm_duckScale ) {
+			wishspeed = PM_PlayerSpeed() * pm_duckScale;
 		}
 	}
 
@@ -1022,8 +1035,8 @@ static void PM_WalkMove( void ) {
 
 		waterScale = pm->waterlevel / 3.0f;
 		waterScale = 1.0f - ( 1.0f - pm_swimScale ) * waterScale;
-		if ( wishspeed > pm->ps->speed * waterScale ) {
-			wishspeed = pm->ps->speed * waterScale;
+		if ( wishspeed > PM_PlayerSpeed() * waterScale ) {
+			wishspeed = PM_PlayerSpeed() * waterScale;
 		}
 	}
 

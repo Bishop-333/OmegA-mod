@@ -748,6 +748,20 @@ void CG_ForceSoundsChange( void ) {
 	}
 }
 
+static char savedVoipTarget[MAX_CVAR_VALUE_STRING];
+
+/*
+====================
+CG_VoipTeamOnlyRestore
+====================
+*/
+void CG_VoipTeamOnlyRestore( void ) {
+	if ( savedVoipTarget[0] ) {
+		trap_Cvar_Set( "cl_voipSendTarget", savedVoipTarget );
+		savedVoipTarget[0] = '\0';
+	}
+}
+
 /*
 ====================
 CG_VoipTeamOnlyChange
@@ -756,19 +770,15 @@ CG_VoipTeamOnlyChange
 void CG_VoipTeamOnlyChange( void ) {
 	int i;
 	char target[MAX_CVAR_VALUE_STRING] = "";
-	static char savedTarget[MAX_CVAR_VALUE_STRING];
 	clientInfo_t *match;
 
 	if ( !cg_voipTeamOnly.integer || !BG_IsTeamGametype( cgs.gametype ) ) {
-		if ( savedTarget[0] ) {
-			trap_Cvar_Set( "cl_voipSendTarget", savedTarget );
-			savedTarget[0] = '\0';
-		}
+		CG_VoipTeamOnlyRestore();
 		return;
 	}
 
-	if ( !savedTarget[0] ) {
-		trap_Cvar_VariableStringBuffer( "cl_voipSendTarget", savedTarget, sizeof( savedTarget ) );
+	if ( !savedVoipTarget[0] ) {
+		trap_Cvar_VariableStringBuffer( "cl_voipSendTarget", savedVoipTarget, sizeof( savedVoipTarget ) );
 	}
 
 	for ( i = 0; i < cgs.maxclients; i++ ) {

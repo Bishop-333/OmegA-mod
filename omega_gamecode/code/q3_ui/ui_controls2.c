@@ -1114,6 +1114,10 @@ Controls_UpdateMenuItems
 =================
 */
 static void Controls_UpdateMenuItems( void ) {
+	if ( s_controls.waitingforkey ) {
+		return;
+	}
+
 	if ( s_controls.section == C_LOOKING ) {
 		if ( !s_controls.joyenable.curvalue ) {
 			s_controls.joythreshold.generic.flags |= QMF_GRAYED;

@@ -736,6 +736,10 @@ static void weapon_railgun_fire( gentity_t *ent ) {
 		if ( g_railThroughWalls.integer ) {
 			tent->r.svFlags |= SVF_BROADCAST;
 		}
+	} else if ( trace.entityNum != ENTITYNUM_NONE && !( trace.surfaceFlags & SURF_NOIMPACT ) ) {
+		tent = G_TempEntity( trace.endpos, EV_MISSILE_MISS );
+		tent->s.eventParm = DirToByte( trace.plane.normal );
+		tent->s.weapon = WP_LIGHTNING;
 	}
 
 	// give the shooter a reward sound if they have made two railgun hits in a row
@@ -845,8 +849,9 @@ void Weapon_LightningGrab( gentity_t *ent ) {
 	vec3_t end;
 	gentity_t *target = ent->client->grabbedTarget;
 
-	if ( ent->client->ps.pm_type != PM_NORMAL || ent->client->ps.weapon != WP_LIGHTNING ||
-	     !target->inuse || target->client->ps.pm_type != PM_NORMAL ) {
+	if ( !g_chaos.integer || ent->client->ps.pm_type != PM_NORMAL || ent->client->ps.weapon != WP_LIGHTNING ||
+	     !target->inuse || target->client->ps.pm_type != PM_NORMAL ||
+	     DistanceSquared( ent->r.currentOrigin, target->r.currentOrigin ) > Square( LIGHTNING_RANGE ) ) {
 		ent->client->grabbedTarget = NULL;
 		return;
 	}

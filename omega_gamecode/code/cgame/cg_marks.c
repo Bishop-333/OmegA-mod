@@ -1054,7 +1054,7 @@ void CG_AddParticles( void ) {
 		}
 
 		if ( p->type == P_WEATHER_FLURRY || ( ( p->type == P_WEATHER || p->type == P_WEATHER_TURBULENT ) && p->endtime ) ) {
-			if ( cg.time > p->endtime ) {
+			if ( cg.time > p->endtime || DistanceSquared( cg.refdef.vieworg, p->org ) > Square( 2048 ) ) {
 				p->next = free_particles;
 				free_particles = p;
 				p->type = 0;

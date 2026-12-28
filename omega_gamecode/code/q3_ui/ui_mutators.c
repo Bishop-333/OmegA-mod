@@ -116,7 +116,7 @@ static void MutatorsOptions_StatusBar( void *ptr ) {
 			break;
 
 		case ID_NO_INVIS_WALLS:
-			UI_DrawString( 320, 400, "Pass through invisble walls.", UI_SMALLFONT | UI_CENTER, colorWhite );
+			UI_DrawString( 320, 400, "Pass through invisible walls.", UI_SMALLFONT | UI_CENTER, colorWhite );
 			break;
 
 		case ID_OVERBOUNCE:

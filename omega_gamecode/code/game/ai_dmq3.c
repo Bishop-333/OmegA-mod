@@ -5144,14 +5144,14 @@ BotSetupTeamRoutes
 */
 static void BotSetupTeamRoutes( bot_goal_t *start, bot_goal_t *redgoal, bot_goal_t *bluegoal ) {
 	red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-	    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-	    ctf_redflag.origin, ctf_redflag.areanum, TFL_DEFAULT,
+	    start->origin, start->areanum,
+	    redgoal->origin, redgoal->areanum, TFL_DEFAULT,
 	    red_altroutegoals, MAX_ALTROUTEGOALS,
 	    ALTROUTEGOAL_CLUSTERPORTALS |
 	        ALTROUTEGOAL_VIEWPORTALS );
 	blue_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
-	    ctf_neutralflag.origin, ctf_neutralflag.areanum,
-	    ctf_blueflag.origin, ctf_blueflag.areanum, TFL_DEFAULT,
+	    start->origin, start->areanum,
+	    bluegoal->origin, bluegoal->areanum, TFL_DEFAULT,
 	    blue_altroutegoals, MAX_ALTROUTEGOALS,
 	    ALTROUTEGOAL_CLUSTERPORTALS |
 	        ALTROUTEGOAL_VIEWPORTALS );

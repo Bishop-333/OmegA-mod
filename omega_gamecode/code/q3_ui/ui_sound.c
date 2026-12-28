@@ -446,7 +446,7 @@ static void UI_SoundOptionsMenu_Init( void ) {
 	soundOptionsInfo.musicvolume.curvalue = trap_Cvar_VariableValue( "s_musicvolume" ) * 10;
 	soundOptionsInfo.worldvolume.curvalue = trap_Cvar_VariableValue( "s_worldvolume" ) * 10;
 	soundOptionsInfo.openal.curvalue = (int)trap_Cvar_VariableValue( "s_useopenal" );
-	soundOptionsInfo.hrtf.curvalue = (int)trap_Cvar_VariableValue( "s_alHRTF" );
+	soundOptionsInfo.hrtf.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "s_alHRTF" ) );
 	soundOptionsInfo.chatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_chatBeep" ) );
 	soundOptionsInfo.teamChatBeep.curvalue = Com_Clamp( 0, 1, trap_Cvar_VariableValue( "cg_teamChatBeep" ) );
 	soundOptionsInfo.hitSound.curvalue = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_hitsound" ) );
