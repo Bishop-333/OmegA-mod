@@ -137,7 +137,7 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	if ( g_instantgib.integer )
 		damage = 500; //High damage in instant gib (normally enough to gib)
 	else
-		damage = g_gauntletDamage.integer * s_quadFactor;
+		damage = g_gauntletDamage.integer * ( g_chaos.integer ? 2 : 1 ) * s_quadFactor;
 	G_Damage( traceEnt, ent, ent, s_forward, tr.endpos,
 	          damage, 0, MOD_GAUNTLET );
 
