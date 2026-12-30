@@ -1767,7 +1767,7 @@ Generates weapon events and modifies the weapon counter
 ==============
 */
 static void PM_Weapon( void ) {
-	int addTime;
+	int addTime, shotsPerAmmo;
 
 	// don't allow attack until all buttons are up
 	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
@@ -1869,8 +1869,17 @@ static void PM_Weapon( void ) {
 	}
 
 	// take an ammo away if not infinite, 999 or up
-	if ( !( pm->ps->ammo[pm->ps->weapon] == -1 || pm->ps->ammo[pm->ps->weapon] >= 999 ) && !pm->chaos ) {
-		pm->ps->ammo[pm->ps->weapon]--;
+	if ( !( pm->ps->ammo[pm->ps->weapon] == -1 || pm->ps->ammo[pm->ps->weapon] >= 999 ) ) {
+		if ( pm->chaos ) {
+			if ( pm->ps->weapon == WP_MACHINEGUN || pm->ps->weapon == WP_LIGHTNING || pm->ps->weapon == WP_CHAINGUN ) {
+				shotsPerAmmo = 2;
+			} else if ( pm->ps->weapon == WP_RAILGUN ) {
+				shotsPerAmmo = 10;
+			}
+		}
+		if ( !( pm->ps->eventSequence % shotsPerAmmo ) ) {
+			pm->ps->ammo[pm->ps->weapon]--;
+		}
 	}
 
 	// fire weapon
