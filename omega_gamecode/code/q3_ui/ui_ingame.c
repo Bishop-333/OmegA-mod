@@ -33,18 +33,18 @@ INGAME MENU
 #define INGAME_FRAME "menu/art_blueish/addbotframe"
 #define INGAME_MENU_VERTICAL_SPACING 25
 
-#define ID_TEAM 10
-#define ID_ADDBOTS 11
-#define ID_REMOVEBOTS 12
-#define ID_SETUP 13
-#define ID_SERVERINFO 14
-#define ID_LEAVEARENA 15
-#define ID_RESTART 16
-#define ID_QUIT 17
-#define ID_RESUME 18
-#define ID_TEAMORDERS 19
-#define ID_VOTE 20
-#define ID_CREATE 21
+#define ID_RESUME 10
+#define ID_TEAM 11
+#define ID_ADDBOTS 12
+#define ID_REMOVEBOTS 13
+#define ID_TEAMORDERS 14
+#define ID_VOTE 15
+#define ID_SETUP 16
+#define ID_SERVERINFO 17
+#define ID_RESTART 18
+#define ID_CREATE 19
+#define ID_LEAVEARENA 20
+#define ID_QUIT 21
 
 typedef struct {
 	menuframework_s menu;
@@ -332,20 +332,6 @@ static void InGame_MenuInit( void ) {
 	s_ingame.server.style = UI_CENTER | UI_SMALLFONT;
 
 	y += INGAME_MENU_VERTICAL_SPACING;
-	s_ingame.startnew.generic.type = MTYPE_PTEXT;
-	s_ingame.startnew.generic.flags = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
-	s_ingame.startnew.generic.x = 320;
-	s_ingame.startnew.generic.y = y;
-	s_ingame.startnew.generic.id = ID_CREATE;
-	s_ingame.startnew.generic.callback = InGame_Event;
-	s_ingame.startnew.string = "START NEW ARENA";
-	s_ingame.startnew.color = color_red;
-	s_ingame.startnew.style = UI_CENTER | UI_SMALLFONT;
-	if ( !trap_Cvar_VariableValue( "sv_running" ) ) {
-		s_ingame.startnew.generic.flags |= QMF_GRAYED;
-	}
-
-	y += INGAME_MENU_VERTICAL_SPACING;
 	s_ingame.restart.generic.type = MTYPE_PTEXT;
 	s_ingame.restart.generic.flags = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
 	s_ingame.restart.generic.x = 320;
@@ -357,6 +343,20 @@ static void InGame_MenuInit( void ) {
 	s_ingame.restart.style = UI_CENTER | UI_SMALLFONT;
 	if ( !trap_Cvar_VariableValue( "sv_running" ) ) {
 		s_ingame.restart.generic.flags |= QMF_GRAYED;
+	}
+
+	y += INGAME_MENU_VERTICAL_SPACING;
+	s_ingame.startnew.generic.type = MTYPE_PTEXT;
+	s_ingame.startnew.generic.flags = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
+	s_ingame.startnew.generic.x = 320;
+	s_ingame.startnew.generic.y = y;
+	s_ingame.startnew.generic.id = ID_CREATE;
+	s_ingame.startnew.generic.callback = InGame_Event;
+	s_ingame.startnew.string = "START NEW ARENA";
+	s_ingame.startnew.color = color_red;
+	s_ingame.startnew.style = UI_CENTER | UI_SMALLFONT;
+	if ( !trap_Cvar_VariableValue( "sv_running" ) ) {
+		s_ingame.startnew.generic.flags |= QMF_GRAYED;
 	}
 
 	y += INGAME_MENU_VERTICAL_SPACING;
