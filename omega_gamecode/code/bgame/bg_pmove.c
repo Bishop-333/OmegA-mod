@@ -1870,6 +1870,7 @@ static void PM_Weapon( void ) {
 
 	// take an ammo away if not infinite, 999 or up
 	if ( !( pm->ps->ammo[pm->ps->weapon] == -1 || pm->ps->ammo[pm->ps->weapon] >= 999 ) ) {
+		shotsPerAmmo = 1;
 		if ( pm->chaos ) {
 			if ( pm->ps->weapon == WP_MACHINEGUN || pm->ps->weapon == WP_LIGHTNING || pm->ps->weapon == WP_CHAINGUN ) {
 				shotsPerAmmo = 2;
@@ -1877,7 +1878,9 @@ static void PM_Weapon( void ) {
 				shotsPerAmmo = 10;
 			}
 		}
-		if ( !( pm->ps->eventSequence % shotsPerAmmo ) ) {
+		pm->ps->stats[STAT_SHOTS]++;
+		if ( pm->ps->stats[STAT_SHOTS] >= shotsPerAmmo ) {
+			pm->ps->stats[STAT_SHOTS] = 0;
 			pm->ps->ammo[pm->ps->weapon]--;
 		}
 	}

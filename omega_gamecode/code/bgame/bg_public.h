@@ -285,6 +285,7 @@ typedef enum {
 	STAT_BOBCYCLEREM,   // used to store fractions of bobCycle for consistent, FPS-independent footsteps
 	STAT_FROZENSTATE,   // used to store frozen/thawing state if g_freeze = 1
 	STAT_JETPACK_FUEL,
+	STAT_SHOTS
 } statIndex_t;
 
 // player_state->persistant[] indexes
