@@ -1201,10 +1201,17 @@ void ClientUserinfoChanged( int clientNum ) {
 	//unlagged - client options
 	// see if the player has opted out
 	s = Info_ValueForKey( userinfo, "cg_delag" );
-	if ( !atoi( s ) ) {
-		client->pers.delag = 0;
+	if ( !s[0] ) {
+		client->pers.delag = 1;
 	} else {
 		client->pers.delag = atoi( s );
+	}
+
+	s = Info_ValueForKey( userinfo, "cg_delagProjectiles" );
+	if ( !s[0] ) {
+		client->pers.delagProjectiles = 1;
+	} else {
+		client->pers.delagProjectiles = atoi( s );
 	}
 
 	// don't allow clients to nudge shots (this is really unnecessary)

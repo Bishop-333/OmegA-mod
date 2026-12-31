@@ -115,6 +115,7 @@ CG_CVAR( cg_leiSuperGoreyAwesome, "cg_leiSuperGoreyAwesome", "0", CVAR_ARCHIVE, 
 CG_CVAR( cg_oldPlasma, "cg_oldPlasma", "1", CVAR_ARCHIVE, "Sets the style of the plasma shots of the plasma gun." )
 //unlagged - client options
 CG_CVAR( cg_delag, "cg_delag", "1", CVAR_ARCHIVE | CVAR_USERINFO, NULL )
+CG_CVAR( cg_delagProjectiles, "cg_delagProjectiles", "1", CVAR_ARCHIVE | CVAR_USERINFO, NULL )
 CG_CVAR( cg_cmdTimeNudge, "cg_cmdTimeNudge", "0", CVAR_ARCHIVE | CVAR_USERINFO, NULL )
 // this will be automagically copied from the server
 CG_CVAR( sv_fps, "sv_fps", "40", CVAR_SYSTEMINFO, NULL )

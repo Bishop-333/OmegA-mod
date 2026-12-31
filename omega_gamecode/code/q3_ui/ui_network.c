@@ -147,6 +147,7 @@ static void UI_NetworkOptionsMenu_Event( void *ptr, int event ) {
 
 		case ID_DELAGPROJECTILES:
 			trap_Cvar_SetValue( "g_delagProjectiles", networkOptionsInfo.delagprojectiles.curvalue );
+			trap_Cvar_SetValue( "cg_delagProjectiles", networkOptionsInfo.delagprojectiles.curvalue );
 			break;
 
 		case ID_FORWARDER:
@@ -180,7 +181,7 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 	int rate;
 
 	UI_SetDefaultCvar( "cg_delag", "1" );
-	UI_SetDefaultCvar( "g_delagProjectiles", "1" );
+	UI_SetDefaultCvar( "cg_delagProjectiles", "1" );
 
 	memset( &networkOptionsInfo, 0, sizeof( networkOptionsInfo ) );
 
@@ -349,7 +350,7 @@ static void UI_NetworkOptionsMenu_Init( void ) {
 
 	networkOptionsInfo.allowdownload.curvalue = trap_Cvar_VariableValue( "cl_allowDownload" ) != 0;
 	networkOptionsInfo.delaghitscan.curvalue = trap_Cvar_VariableValue( "cg_delag" ) != 0;
-	networkOptionsInfo.delagprojectiles.curvalue = trap_Cvar_VariableValue( "g_delagProjectiles" ) != 0;
+	networkOptionsInfo.delagprojectiles.curvalue = trap_Cvar_VariableValue( "cg_delagProjectiles" ) != 0;
 	networkOptionsInfo.forwarder.curvalue = trap_Cvar_VariableValue( "fwd_use" ) != 0;
 	Q_strncpyz( networkOptionsInfo.address.field.buffer, UI_Cvar_VariableString( "fwd_addr" ), sizeof( networkOptionsInfo.address.field.buffer ) );
 }

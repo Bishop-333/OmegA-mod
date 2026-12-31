@@ -778,7 +778,7 @@ static void G_SetMissileLaunchTime( gentity_t *self, gentity_t *bolt ) {
 		return;
 	}
 
-	if ( !g_delagProjectiles.integer ) {
+	if ( !g_delagProjectiles.integer || !self->client->pers.delagProjectiles ) {
 		bolt->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;
 		return;
 	}
