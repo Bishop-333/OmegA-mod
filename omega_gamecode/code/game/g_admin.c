@@ -2568,7 +2568,7 @@ qboolean G_admin_lock( gentity_t *ent, int skiparg ) {
 		level.RedTeamLocked = qtrue;
 		level.BlueTeamLocked = qtrue;
 		level.FFALocked = qtrue;
-		ent->client->ps.stats[STAT_TEAM_LOCKED] |= LOCKED;
+		trap_SetConfigstring( CS_TEAMLOCK, "1" );
 		return qtrue;
 	}
 	G_SayArgv( 1 + skiparg, teamName, sizeof( teamName ) );
@@ -2617,7 +2617,7 @@ qboolean G_admin_unlock( gentity_t *ent, int skiparg ) {
 		level.RedTeamLocked = qfalse;
 		level.BlueTeamLocked = qfalse;
 		level.FFALocked = qfalse;
-		ent->client->ps.stats[STAT_TEAM_LOCKED] &= ~LOCKED;
+		trap_SetConfigstring( CS_TEAMLOCK, "0" );
 		return qtrue;
 	}
 	G_SayArgv( 1 + skiparg, teamName, sizeof( teamName ) );

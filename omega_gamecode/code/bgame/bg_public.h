@@ -107,6 +107,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define CS_ITEMS 27 // string of 0's and 1's that tell which items are present
 
+#define CS_TEAMLOCK 28
+
 #define CS_MODELS 32
 #define CS_SOUNDS ( CS_MODELS + MAX_MODELS )
 #define CS_PLAYERS ( CS_SOUNDS + MAX_SOUNDS )
@@ -279,11 +281,10 @@ typedef enum {
 	STAT_DEAD_YAW,      // look this direction when dead
 	STAT_CLIENTS_READY, // bit mask of clients wishing to exit the intermission
 	STAT_MAX_HEALTH,    // health / armor limit, changeable by handicap
-	STAT_SPEC_ZOOM,
-	STAT_TEAM_LOCKED,
-	STAT_BOBCYCLEREM, // used to store fractions of bobCycle for consistent, FPS-independent footsteps
-	STAT_FROZENSTATE, // used to store frozen/thawing state if g_freeze = 1
-	STAT_JETPACK_FUEL
+	STAT_EXTFLAGS,      // extended playerstate flags
+	STAT_BOBCYCLEREM,   // used to store fractions of bobCycle for consistent, FPS-independent footsteps
+	STAT_FROZENSTATE,   // used to store frozen/thawing state if g_freeze = 1
+	STAT_JETPACK_FUEL,
 } statIndex_t;
 
 // player_state->persistant[] indexes
@@ -310,8 +311,8 @@ typedef enum {
 	PERS_HEADSHOT_COUNT       // headshot awards
 } persEnum_t;
 
-#define ZOOMING 1
-#define LOCKED 2
+// stats[STAT_EXTFLAGS]
+#define EXTFL_ZOOMING 1
 
 // entityState_t->eFlags
 #define EF_DEAD 0x00000001         // don't draw a foe marker over players with EF_DEAD

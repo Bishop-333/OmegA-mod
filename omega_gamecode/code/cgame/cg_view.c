@@ -959,7 +959,7 @@ static void CG_SpecZooming( void ) {
 			cg.zoomTime = cg.time;
 			return;
 		}
-		if ( !( cg.snap->ps.stats[STAT_SPEC_ZOOM] & ZOOMING ) ) {
+		if ( !( cg.snap->ps.stats[STAT_EXTFLAGS] & EXTFL_ZOOMING ) ) {
 			cg.zoomed = qfalse;
 			cg.specZoomed = qfalse;
 			cg.zoomTime = cg.time;
@@ -970,7 +970,7 @@ static void CG_SpecZooming( void ) {
 		return;
 	}
 
-	if ( cg.snap->ps.stats[STAT_SPEC_ZOOM] & ZOOMING ) {
+	if ( cg.snap->ps.stats[STAT_EXTFLAGS] & EXTFL_ZOOMING ) {
 		if ( !cg.zoomed ) {
 			cg.specZoomed = qtrue;
 			cg.zoomTime = cg.time;

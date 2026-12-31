@@ -1188,6 +1188,7 @@ typedef struct {
 	int scores1, scores2;  // from configstrings
 	int redflag, blueflag; // flag status from configstrings
 	int flagStatus;
+	qboolean teamsLocked;
 
 	int redLivingCount, blueLivingCount;
 

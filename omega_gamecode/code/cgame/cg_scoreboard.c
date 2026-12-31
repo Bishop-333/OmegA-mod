@@ -402,7 +402,7 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 		CG_DrawHead( headx, y, BIGCHAR_HEIGHT + 11, BIGCHAR_HEIGHT + 11, score->client, headAngles );
 	}
 
-	if ( cg.snap->ps.stats[STAT_TEAM_LOCKED] & LOCKED ) {
+	if ( cgs.teamsLocked ) {
 		CG_DrawTinyString( 260, 92, "Teams are locked", 0.5f );
 	}
 

@@ -507,6 +507,7 @@ void CG_SetConfigValues( void ) {
 		cgs.flagStatus = s[0] - '0';
 	}
 	cg.warmup = atoi( CG_ConfigString( CS_WARMUP ) );
+	cgs.teamsLocked = atoi( CG_ConfigString( CS_TEAMLOCK ) );
 }
 
 /*
@@ -622,6 +623,8 @@ static void CG_ConfigStringModified( void ) {
 		}
 	} else if ( num == CS_SHADERSTATE ) {
 		CG_ShaderStateChanged();
+	} else if ( num == CS_TEAMLOCK ) {
+		cgs.teamsLocked = atoi( str );
 	}
 }
 

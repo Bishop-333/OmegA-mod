@@ -451,7 +451,7 @@ static void Cmd_Zoom_f( gentity_t *ent ) {
 	if ( !ent || !ent->client ) {
 		return;
 	}
-	ent->client->ps.stats[STAT_SPEC_ZOOM] |= ZOOMING;
+	ent->client->ps.stats[STAT_EXTFLAGS] |= EXTFL_ZOOMING;
 }
 
 /*
@@ -463,7 +463,7 @@ static void Cmd_UnZoom_f( gentity_t *ent ) {
 	if ( !ent || !ent->client ) {
 		return;
 	}
-	ent->client->ps.stats[STAT_SPEC_ZOOM] &= ~ZOOMING;
+	ent->client->ps.stats[STAT_EXTFLAGS] &= ~EXTFL_ZOOMING;
 }
 
 /*
