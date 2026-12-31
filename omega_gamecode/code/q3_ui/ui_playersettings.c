@@ -187,30 +187,39 @@ static void PlayerSettings_DrawEffects( void *self ) {
 
 	style = UI_LEFT | UI_SMALLFONT;
 	color = text_color_normal;
-	if ( focus ) {
+	if ( focus || item->generic.parent->cursor == s_playersettings.effects2.generic.menuPosition ) {
 		style |= UI_PULSE;
 		color = text_color_highlight;
 	}
 
 	UI_DrawProportionalString( item->generic.x, item->generic.y, "Effects", style, color );
-	UI_DrawString( item->generic.x, 336, "Railgun", UI_SMALLFONT, g_color_table[effectscolor[s_playersettings.effects.curvalue]] );
-	UI_DrawString( item->generic.x, 363, "PM Skin", UI_SMALLFONT, g_color_table[effectscolor[s_playersettings.effects2.curvalue]] );
+	UI_DrawString( item->generic.x, item->generic.y + PROP_HEIGHT + 3, "Railgun", UI_SMALLFONT, g_color_table[effectscolor[item->curvalue]] );
 
 	UI_DrawHandlePic( item->generic.x + 64, item->generic.y + PROP_HEIGHT + 8, 128, 8, s_playersettings.fxBasePic );
+	if ( focus ) {
+		UI_FillRect( item->generic.x + 64 + item->curvalue * 16 + 6, item->generic.y + PROP_HEIGHT + 4, 20, 16, text_color_highlight );
+	}
 	UI_DrawHandlePic( item->generic.x + 64 + item->curvalue * 16 + 8, item->generic.y + PROP_HEIGHT + 6, 16, 12, s_playersettings.fxPic[item->curvalue] );
 }
 
 /*
 =================
-PlayerSettings_DrawEffects
+PlayerSettings_DrawEffects2
 =================
 */
 static void PlayerSettings_DrawEffects2( void *self ) {
 	menulist_s *item;
+	qboolean focus;
 
 	item = (menulist_s *)self;
+	focus = ( item->generic.parent->cursor == item->generic.menuPosition );
+
+	UI_DrawString( item->generic.x, item->generic.y + 3, "PM Skin", UI_SMALLFONT, g_color_table[effectscolor[item->curvalue]] );
 
 	UI_DrawHandlePic( item->generic.x + 64, item->generic.y + 8, 128, 8, s_playersettings.fxBasePic );
+	if ( focus ) {
+		UI_FillRect( item->generic.x + 64 + item->curvalue * 16 + 6, item->generic.y + 4, 20, 16, text_color_highlight );
+	}
 	UI_DrawHandlePic( item->generic.x + 64 + item->curvalue * 16 + 8, item->generic.y + 6, 16, 12, s_playersettings.fxPic[item->curvalue] );
 }
 
