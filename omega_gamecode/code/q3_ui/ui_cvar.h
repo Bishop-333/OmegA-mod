@@ -18,7 +18,7 @@ UI_CVAR( ui_tourney_timelimit, "ui_tourney_timelimit", "15", CVAR_ARCHIVE )
 
 UI_CVAR( ui_team_fraglimit, "ui_team_fraglimit", "0", CVAR_ARCHIVE )
 UI_CVAR( ui_team_timelimit, "ui_team_timelimit", "20", CVAR_ARCHIVE )
-UI_CVAR( ui_team_friendly, "ui_team_friendly", "1", CVAR_ARCHIVE )
+UI_CVAR( ui_team_friendly, "ui_team_friendly", "0", CVAR_ARCHIVE )
 
 UI_CVAR( ui_ctf_capturelimit, "ui_ctf_capturelimit", "8", CVAR_ARCHIVE )
 UI_CVAR( ui_ctf_timelimit, "ui_ctf_timelimit", "30", CVAR_ARCHIVE )
