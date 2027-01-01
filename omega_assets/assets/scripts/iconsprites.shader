@@ -650,7 +650,7 @@ sprites/laser
 models/powerups/medkit_use
 {
 	{
-		map models/powerups/medkit_use.tga
+		map models/powerups/medkit_use
 		blendfunc blend
 		alphaGen entity
 	}
