@@ -879,36 +879,36 @@ static void ServerOptions_Start( void ) {
 			break;
 
 		case GT_CTF:
-			trap_Cvar_SetValue( "ui_ctf_fraglimit", fraglimit );
+			trap_Cvar_SetValue( "ui_ctf_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_ctf_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_ctf_friendly", friendlyfire );
 			break;
 
 		case GT_1FCTF:
-			trap_Cvar_SetValue( "ui_1fctf_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_1fctf_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_1fctf_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_1fctf_friendly", friendlyfire );
 			break;
 
 		case GT_OBELISK:
-			trap_Cvar_SetValue( "ui_overload_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_overload_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_overload_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_overload_friendly", friendlyfire );
 			break;
 
 		case GT_HARVESTER:
-			trap_Cvar_SetValue( "ui_harvester_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_harvester_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_harvester_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_harvester_friendly", friendlyfire );
 			break;
 
 		case GT_ELIMINATION:
-			trap_Cvar_SetValue( "ui_elimination_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_elimination_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_elimination_timelimit", timelimit );
 			break;
 
 		case GT_CTF_ELIMINATION:
-			trap_Cvar_SetValue( "ui_ctf_elimination_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_ctf_elimination_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_ctf_elimination_timelimit", timelimit );
 			break;
 
@@ -918,13 +918,13 @@ static void ServerOptions_Start( void ) {
 			break;
 
 		case GT_DOUBLE_D:
-			trap_Cvar_SetValue( "ui_dd_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_dd_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_dd_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_dd_friendly", friendlyfire );
 			break;
 
 		case GT_DOMINATION:
-			trap_Cvar_SetValue( "ui_dom_capturelimit", fraglimit );
+			trap_Cvar_SetValue( "ui_dom_capturelimit", flaglimit );
 			trap_Cvar_SetValue( "ui_dom_timelimit", timelimit );
 			trap_Cvar_SetValue( "ui_dom_friendly", friendlyfire );
 			break;
