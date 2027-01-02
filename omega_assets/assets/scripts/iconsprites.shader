@@ -1113,16 +1113,6 @@ icons/iconw_chaingun_cl2
 	}
 }
 
-icons/iconw_grapple
-{
-	nopicmip
-	{
-		map icons/iconw_grapple
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-		rgbGen vertex
-	}
-}
-
 icons/iconw_nailgun
 {
 	nopicmip
@@ -1258,42 +1248,6 @@ icons/iconb_white
 	nopicmip
 	{
 		map icons/iconb_white
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-	}
-}
-
-icons/icona_red
-{
-	nopicmip
-	{
-		map icons/icona_red
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-	}
-}
-
-icons/icona_blue
-{
-	nopicmip
-	{
-		map icons/icona_blue
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-	}
-}
-
-icons/iconf_blu
-{
-	nopicmip
-	{
-		map icons/iconf_blu
-		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-	}
-}
-
-icons/iconf_red
-{
-	nopicmip
-	{
-		map icons/iconf_red
 		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
 	}
 }

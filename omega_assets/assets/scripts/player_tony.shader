@@ -137,19 +137,3 @@ models/players/tony/pm_suit
 		rgbGen entity
 	}
 }
-
-models/players/tony/bluesuit
-{
-	cull disable
-	{
-		map models/players/tony/bluesuit
-		rgbGen lightingDiffuse
-	}
-	{
-		map models/players/tony/bluesuit
-		blendfunc gl_src_alpha gl_one
-		rgbGen lightingDiffuse
-		alphaGen lightingSpecular
-		detail
-	}
-}
