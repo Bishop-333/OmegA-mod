@@ -376,6 +376,7 @@ static void PlayerModel_BuildList( void ) {
 	char *fileptr;
 	int i;
 	int j;
+	int k;
 	int dirlen;
 	int filelen;
 	qboolean precache;
@@ -402,22 +403,24 @@ static void PlayerModel_BuildList( void ) {
 		}
 
 		// iterate all skin files in directory
-		numfiles = trap_FS_GetFileList( va( "models/players/%s", dirptr ), "tga", filelist, 2048 );
-		fileptr = filelist;
-		for ( j = 0; j < numfiles && s_playermodel.nummodels < MAX_PLAYERMODELS; j++, fileptr += filelen + 1 ) {
-			filelen = strlen( fileptr );
+		for ( k = 0; k < 2; k++ ) {
+			numfiles = trap_FS_GetFileList( va( "models/players/%s", dirptr ), k ? "tga" : "png", filelist, 2048 );
+			fileptr = filelist;
+			for ( j = 0; j < numfiles && s_playermodel.nummodels < MAX_PLAYERMODELS; j++, fileptr += filelen + 1 ) {
+				filelen = strlen( fileptr );
 
-			COM_StripExtension( fileptr, skinname, sizeof( skinname ) );
+				COM_StripExtension( fileptr, skinname, sizeof( skinname ) );
 
-			// look for icon_????
-			if ( !Q_stricmpn( skinname, "icon_", 5 ) || !Q_stricmpn( skinname, "iconh_", 6 ) ) {
-				Com_sprintf( s_playermodel.modelnames[s_playermodel.nummodels++],
-				             sizeof( s_playermodel.modelnames[s_playermodel.nummodels] ),
-				             "models/players/%s/%s", dirptr, skinname );
-			}
+				// look for icon_????
+				if ( !Q_stricmpn( skinname, "icon_", 5 ) || !Q_stricmpn( skinname, "iconh_", 6 ) ) {
+					Com_sprintf( s_playermodel.modelnames[s_playermodel.nummodels++],
+					             sizeof( s_playermodel.modelnames[0] ),
+					             "models/players/%s/%s", dirptr, skinname );
+				}
 
-			if ( precache ) {
-				trap_S_RegisterSound( va( "sound/player/announce/%s_wins.wav", skinname ), qfalse );
+				if ( precache ) {
+					trap_S_RegisterSound( va( "sound/player/announce/%s_wins.wav", skinname ), qfalse );
+				}
 			}
 		}
 	}
